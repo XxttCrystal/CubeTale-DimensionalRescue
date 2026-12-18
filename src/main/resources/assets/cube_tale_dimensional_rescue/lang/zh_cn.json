@@ -1,4 +1,10 @@
 {
+  "rescue.startup.title": "超维救援 · 启动画面",
+  "rescue.startup.active": "当前使用星空首窗，恢复后需重启游戏。",
+  "rescue.startup.other": "当前未选用星空首窗，保留现有设置。",
+  "rescue.startup.restore": "恢复 NeoForge 默认启动窗口",
+  "rescue.startup.restored": "已恢复默认，下一次启动生效。",
+  "rescue.startup.failed": "恢复失败，请检查配置文件及写入权限。",
   "character.cube_tale_dimensional_rescue.white_mage.name": "白魔",
   "character.cube_tale_dimensional_rescue.white_mage.description": "翻滚取势，铺刃后换位召回。白魔常数＝弹射物伤害＋弹射物速度＋闪避率－1。高耗蓝技能需要提升魔力上限。",
   "character.cube_tale_dimensional_rescue.white_mage.skills": "职业技能",

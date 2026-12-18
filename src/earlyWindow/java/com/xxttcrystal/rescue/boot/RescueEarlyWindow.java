@@ -22,7 +22,7 @@ public final class RescueEarlyWindow extends DisplayWindow {
         super.render(alpha);
     }
 
-    @Override public String name() { return "cubetale_end_margin"; }
+    @Override public String name() { return StartupBootstrapper.PROVIDER; }
 
     @Override public void updateModuleReads(ModuleLayer gameLayer) {
         var neoforge = gameLayer.findModule("neoforge").orElseThrow();

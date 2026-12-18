@@ -21,8 +21,10 @@ public final class DimensionalRescue {
     public DimensionalRescue(IEventBus bus, ModContainer container) {
         RescueItems.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.roll.RollDodge.register(bus);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.Styx.register(bus, container);
+            com.xxttcrystal.cube_tale_dimensional_rescue.client.menu.StartupSettings.register(container);
+        }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.character.StariverCombat::melee);
         bus.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.character.DragonEntrancePayload::register);
         bus.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.item.TransformerEdit::register);

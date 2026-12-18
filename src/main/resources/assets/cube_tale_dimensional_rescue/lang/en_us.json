@@ -1,4 +1,10 @@
 {
+  "rescue.startup.title": "Dimensional Rescue · Startup",
+  "rescue.startup.active": "Starfield selected. Changes apply on restart.",
+  "rescue.startup.other": "Starfield not selected. Settings unchanged.",
+  "rescue.startup.restore": "Restore NeoForge default window",
+  "rescue.startup.restored": "Default restored. Restart to apply.",
+  "rescue.startup.failed": "Restore failed. Check config and permissions.",
   "character.cube_tale_dimensional_rescue.white_mage.name": "White Mage",
   "character.cube_tale_dimensional_rescue.white_mage.description": "Roll to prepare a strike. Scatter knives, reposition and recall them. White Mage power = projectile damage + projectile velocity + dodge chance − 1. Increase maximum mana to unlock high-cost casts.",
   "character.cube_tale_dimensional_rescue.white_mage.skills": "Class skills",

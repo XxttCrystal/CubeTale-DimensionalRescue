@@ -36,3 +36,7 @@ cd CubeTale/Core
 Windows PowerShell 中将 `./gradlew` 换成 `.\gradlew.bat`。在同一目录运行 `./gradlew -PcubeTaleSuite exportPlayableMods` 可导出包含联动的 12 个 JAR。运行 `exportMinimumMods` 可另取最低配置。
 
 主包为 `DimensionalRescue/build/libs/cube_tale_dimensional_rescue-0.1.0.jar`。同目录的 `-early-window.jar` 用于客户端冷启动画面。两者用途不同。开发客户端可运行 `./gradlew -PcubeTaleSuite :rescue:runClient`。
+
+## 首次启动与恢复
+
+同时更新主包和首窗包，默认启用的 NeoForge 首窗在第一次启动时自动切换为星空。关闭首窗、选用第三方窗口或手动恢复的玩家保留原选择。可在模组列表中打开超维救援的配置页恢复默认。卸载后可使用[离线脚本](tools/Restore-CubeTaleWindow.ps1)。参阅[备份说明与操作步骤](https://github.com/XxttCrystal/CubeTale/blob/main/docs/STARTUP.md)。

@@ -74,6 +74,10 @@ public final class EndMenuSmokeClient {
         if (client.screen != null && client.screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
             client.options.onboardAccessibility = false; client.setScreen(new TitleScreen()); return;
         }
+        if (Boolean.getBoolean("cubetale.startupRestoreOnly")) {
+            checkRestore(client);
+            return;
+        }
         if (Boolean.getBoolean("cubetale.startupTransitionOnly") && client.screen instanceof RescueTitleScreen) {
             if (firstMenuFrame == 0) firstMenuFrame = Util.getMillis();
             if (Util.getMillis() - firstMenuFrame < TIMES[shotIndex]) return;
@@ -223,6 +227,43 @@ public final class EndMenuSmokeClient {
             var actual = client.getGuiSprites().getSprite(id).contents().name();
             var expected = themed ? ResourceLocation.fromNamespaceAndPath("cube_tale_dimensional_rescue", "menu/" + path) : id;
             if (!actual.equals(expected)) throw new AssertionError("Expected " + expected + ", got " + actual);
+        }
+    }
+
+    private static void checkRestore(Minecraft client) throws Exception {
+        if (++frames < 15) return;
+        var dir = client.gameDirectory.toPath();
+        var config = dir.resolve("config/fml.toml");
+        var backup = dir.resolve("config/cubetale-backups/fml.toml.original.bak");
+        if (stage == 0 && client.screen instanceof RescueTitleScreen menu && menu.menuOpacity() >= 1) {
+            if (!loadingShot || !Files.isRegularFile(dir.resolve("first-window.png"))
+                    || !Files.readString(config).contains("cubetale_end_margin")
+                    || !Files.readString(backup).contains("fmlearlywindow"))
+                throw new AssertionError("Missing first-run window or backup");
+            var mod = net.neoforged.fml.ModList.get().getModContainerById("cube_tale_dimensional_rescue").orElseThrow();
+            var factory = mod.getCustomExtension(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class).orElseThrow();
+            client.setScreen(factory.createScreen(mod, menu));
+            stage = 1;
+            frames = 0;
+        } else if (stage == 1) {
+            save(client, "restore");
+            var restore = button(client, "rescue.startup.restore");
+            if (!restore.active) throw new AssertionError("Cannot restore");
+            Files.copy(config, dir.resolve("before-click.toml"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            restore.onPress();
+            stage = 2;
+            frames = 0;
+        } else if (stage == 2) {
+            // FML saves the actual game window dimensions between bootstrap and title screen.
+            String current = Files.readString(dir.resolve("before-click.toml"));
+            if (button(client, "rescue.startup.restore").active
+                    || !Files.readString(backup.resolveSibling("fml.toml.before-restore.bak")).equals(current)
+                    || !Files.readString(config).equals(current.replace("cubetale_end_margin", "fmlearlywindow")))
+                throw new AssertionError("Restore changed other FML settings");
+            save(client, "restored");
+            Files.writeString(dir.resolve("end-menu-report.txt"), "First launch, backup and restore through mod settings passed.");
+            stage = -1;
+            client.stop();
         }
     }
 

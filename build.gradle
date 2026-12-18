@@ -46,6 +46,10 @@ java {
 
 sourceSets {
     earlyWindow { compileClasspath += sourceSets.main.compileClasspath }
+    startupTest {
+        compileClasspath += sourceSets.earlyWindow.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.earlyWindow.output + sourceSets.main.runtimeClasspath
+    }
     smokeTest {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
@@ -69,9 +73,14 @@ dependencies {
     smokeTestCompileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
 }
 
+tasks.register('checkStartupWindow', JavaExec) {
+    classpath = sourceSets.startupTest.runtimeClasspath
+    mainClass = 'com.xxttcrystal.rescue.boot.StartupCheck'
+    workingDir = temporaryDir
+}
+
 def smokeDirectory = rootProject.file('runs/rescue-monster-smoke')
 def iceIconsOnly = providers.gradleProperty('iceIconsOnly').orElse('false').get().toBoolean()
-def bootName = 'cubetale_end_margin'
 def bootJar = tasks.register('earlyWindowJar', Jar) {
     archiveClassifier = 'early-window'
     from sourceSets.earlyWindow.output
@@ -81,31 +90,40 @@ def bootJar = tasks.register('earlyWindowJar', Jar) {
 tasks.named('assemble').configure { dependsOn bootJar }
 def installBoot = { String taskName, String instance ->
     def gameDir = rootProject.file("runs/${instance}")
-    def config = new File(gameDir, 'config/fml.toml')
+    // Only install the component. Player preferences belong to the first-launch bootstrap.
     tasks.register(taskName, Copy) {
         from bootJar
         into new File(gameDir, 'mods')
-        outputs.upToDateWhen { false }
-        doLast {
-            config.parentFile.mkdirs()
-            def text = config.isFile() ? config.getText('UTF-8') : ''
-            def provider = ~/(?m)^\s*earlyWindowProvider\s*=\s*"([^"\r\n]+)"/
-            def match = provider.matcher(text)
-            if (!match.find()) config.setText(text + "\nearlyWindowProvider = \"${bootName}\"\n", 'UTF-8')
-            else if (match.group(1) == 'fmlearlywindow') config.setText(match.replaceFirst("earlyWindowProvider = \"${bootName}\""), 'UTF-8')
-        }
     }
 }
 def installClientBoot = installBoot('installEndMenuBoot', 'rescue-client')
-def installSmokeBoot = installBoot('installEndMenuSmokeBoot', 'rescue-end-menu')
-def menuSmokeOptions = rootProject.file('runs/rescue-end-menu/options.txt')
-def menuSmokeFml = rootProject.file('runs/rescue-end-menu/config/fml.toml')
+def restoreCheck = providers.gradleProperty('startupRestoreOnly').map { it.toBoolean() }.getOrElse(false)
+def menuInstance = restoreCheck ? 'rescue-startup-restore' : 'rescue-end-menu'
+def menuDir = rootProject.file("runs/${menuInstance}")
+def installSmokeBoot = installBoot('installEndMenuSmokeBoot', menuInstance)
+def menuSmokeOptions = new File(menuDir, 'options.txt')
+def menuSmokeFml = new File(menuDir, 'config/fml.toml')
 installSmokeBoot.configure {
+    outputs.upToDateWhen { false }
     doLast {
         def lines = menuSmokeOptions.isFile() ? menuSmokeOptions.readLines('UTF-8') : []
         lines.removeAll { it.startsWith('lang:') || it.startsWith('screenEffectScale:') }
         menuSmokeOptions.setText((lines + ['lang:zh_cn', 'screenEffectScale:1.0']).join('\n') + '\n', 'UTF-8')
-        def configLines = menuSmokeFml.readLines('UTF-8').findAll { !(it ==~ /\s*earlyWindowMaximized\s*=.*/) }
+        if (restoreCheck) {
+            // Rotate only a previously created smoke fixture. Never reset a real client directory.
+            def fixture = new File(menuDir, '.startup-test')
+            def config = menuSmokeFml.parentFile
+            if (config.exists()) {
+                if (!fixture.isFile() || fixture.text != 'rescue-startup-restore' || java.nio.file.Files.isSymbolicLink(config.toPath()))
+                    throw new GradleException("Unexpected config in startup test directory: ${config}")
+                java.nio.file.Files.move(config.toPath(), new File(menuDir, "previous-config-${System.currentTimeMillis()}").toPath())
+            }
+            fixture.text = 'rescue-startup-restore'
+            java.nio.file.Files.deleteIfExists(new File(menuDir, 'first-window.png').toPath())
+            return
+        }
+        menuSmokeFml.parentFile.mkdirs()
+        def configLines = (menuSmokeFml.isFile() ? menuSmokeFml.readLines('UTF-8') : []).findAll { !(it ==~ /\s*earlyWindowMaximized\s*=.*/) }
         menuSmokeFml.setText((configLines + ['earlyWindowMaximized = true']).join('\n') + '\n', 'UTF-8')
     }
 }
@@ -127,7 +145,8 @@ neoForge {
             client()
             taskBefore installSmokeBoot
             sourceSet = sourceSets.smokeTest
-            gameDirectory = rootProject.file('runs/rescue-end-menu')
+            gameDirectory = menuDir
+            systemProperty 'cubetale.startupRestoreOnly', restoreCheck.toString()
             systemProperty 'cubetale.endMenuSmoke', 'true'
             systemProperty 'cubetale.recordPortrait', providers.gradleProperty('recordPortrait').orElse('false').get()
             systemProperty 'cubetale.startupTransitionOnly', providers.gradleProperty('startupTransitionOnly').orElse('false').get()
@@ -294,7 +313,7 @@ tasks.register('checkWhiteArrowGeometry', JavaExec) {
 }
 
 tasks.named('runEndMenuSmokeClient').configure {
-    def report = rootProject.file('runs/rescue-end-menu/end-menu-report.txt')
+    def report = new File(menuDir, 'end-menu-report.txt')
     doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
     doLast { if (!report.isFile()) throw new GradleException("No report from this menu smoke run: ${report}") }
 }

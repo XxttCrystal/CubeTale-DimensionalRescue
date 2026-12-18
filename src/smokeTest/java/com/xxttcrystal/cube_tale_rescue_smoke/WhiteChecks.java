@@ -76,12 +76,51 @@ final class WhiteChecks {
 
     private static double value(ServerPlayer p, String id) { return ModAttributes.value(p, id); }
 
+    private void multipliers(ServerPlayer p) {
+        var damage = ModAttributes.get("projectile_damage_bonus");
+        var crit = ModAttributes.get("crit_damage_multiplier");
+        var shooter = dummy(p,20,20);
+        var target = dummy(p,22,20);
+        try {
+            close(shooter.getAttributeValue(crit),1.5,"default critical multiplier");
+            shooter.getAttribute(damage).setBaseValue(1.25);
+            shooter.getAttribute(ModAttributes.get("crit_chance")).setBaseValue(1);
+            var shot = new net.minecraft.world.entity.projectile.Arrow(p.serverLevel(), shooter, new ItemStack(Items.ARROW), null);
+            var launch = com.xxttcrystal.cube_tale_magic_lib.api.combat.ProjectileCombat.capture(shot);
+            shooter.getAttribute(damage).setBaseValue(3);
+            target.hurt(p.damageSources().arrow(shot, shooter), 8);
+            close(500-target.getHealth(),15,"8 x launch 1.25 x critical 1.5");
+            var legacy = launch.save();
+            legacy.remove("ProjectileMultiplier");
+            legacy.getCompound("Attributes").putDouble("projectile_damage_bonus", .25);
+            var migrated = OffensiveSnapshot.load(legacy);
+            close(OffensiveSnapshot.load(migrated.save()).value("projectile_damage_bonus"),1.25,"upgrade snapshot once");
+            shooter.getAttribute(damage).setBaseValue(0);
+            shooter.getAttribute(crit).setBaseValue(1);
+            var data = shooter.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var restored = net.minecraft.world.entity.EntityType.COW.create(p.serverLevel());
+            restored.load(data.copy());
+            close(restored.getAttributeValue(damage),0,"preserve explicit zero multiplier");
+            close(restored.getAttributeValue(crit),1,"preserve explicit critical multiplier");
+            data.remove("CubeMagicMultiplierDefaults");
+            restored.load(data);
+            close(restored.getAttributeValue(damage),1,"upgrade old projectile default");
+            close(restored.getAttributeValue(crit),1.5,"upgrade old critical default");
+        } finally {
+            target.discard();
+            shooter.discard();
+        }
+    }
+
     void starter(ServerPlayer p) {
+        multipliers(p);
         verify(CharacterSkills.available(p).equals(ORDER.stream().map(Holder::value).toList()), "5 fixed class slots in order");
         verify(ORDER.stream().allMatch(skill -> skill.get().properties().primaryElementKey().isEmpty()), "no main element");
         close(Mana.max(p), 100, "unmodified maximum mana");
         close(value(p,"projectile_damage_bonus") + value(p,"projectile_velocity_multiplier")
-                + value(p,"dodge_chance") - 1, .1, "base power");
+                + value(p,"dodge_chance") - 1, 1.1, "base power");
+        close(value(p,"crit_damage_multiplier"), 1.6, "white critical damage with passive");
+        close(value(p,"projectile_damage_bonus"), 1, "default projectile multiplier");
         close(value(p,"charge_speed"), 1.2, "base charge speed");
         verify(!SpellCaster.castChain(p, PETALS, CastSource.PLAYER).succeeded(), "100 mana cannot start petals");
         int index = p.getInventory().findSlotMatchingItem(RescueItems.EMPRESS_STYX.toStack());
@@ -152,7 +191,7 @@ final class WhiteChecks {
 
     void castHit(SpellDamage.InvulnerabilityEvent e) {
         if (!(e.source().getDirectEntity() instanceof WhiteBlade blade)) return;
-        singleBonus &= OffensiveSnapshot.fromSource(e.source()).value("projectile_damage_bonus") == 0;
+        singleBonus &= OffensiveSnapshot.fromSource(e.source()).value("projectile_damage_bonus") == 1;
         if (blade.phase() == WhiteBlade.Phase.SWORD && e.target() == focus) {
             swordAmounts.add(e.amount());
             if (age >= 510 && age < 525 && focus.isDamageSourceBlocked(e.source()))
@@ -216,7 +255,7 @@ final class WhiteChecks {
         if (withoutTotem != null && withoutTotem.player().isAlive()) withoutTotem.player().doTick();
         switch (age) {
             case 0 -> {
-                close(value(p,"projectile_damage_bonus"), .5, "trace projectile bonus");
+                close(value(p,"projectile_damage_bonus"), 1.5, "trace projectile bonus");
                 close(value(p,"projectile_velocity_multiplier"), 1.5, "trace speed");
                 close(value(p,"crit_chance"), ModAttributes.get("crit_chance").value().getDefaultValue() + .55, "trace critical chance");
                 close(value(p,"armor_penetration"), 4, "major flat penetration");
@@ -376,8 +415,8 @@ final class WhiteChecks {
             }
             case 321 -> {
                 verify(fullArrow, "max power bypasses interception");
-                verify(arrowAmounts.size() == 3 && arrowAmounts.stream().allMatch(v -> Math.abs(v - 110) < .0001),
-                        "three contacts at 100C and no repeat contact " + arrowAmounts);
+                verify(arrowAmounts.size() == 3 && arrowAmounts.stream().allMatch(v -> Math.abs(v - 126) < .0001),
+                        "three contacts at 60C and no repeat contact " + arrowAmounts);
                 verify(arrowHits.contains(grazing.getUUID()) && !arrowHits.contains(outside.getUUID()),
                         "1.3 radius hits at 1.299 and misses at 1.301");
                 verify(arrowHits.containsAll(Set.of(first.getUUID(),second.getUUID())), "pierces enemies and obstacles, ignores dodge");
@@ -491,10 +530,10 @@ final class WhiteChecks {
             }
             case 554 -> {
                 verify(swords == 384 && stray == 192,"384 swords and 192 deviations " + swords + "/" + stray);
-                verify(singleBonus, "fixed projectile bonus consumed only by the constant");
+                verify(singleBonus, "projectile multiplier consumed only by the constant");
                 boolean curve = swordAmounts.size() >= 86;
                 for (int n = 0; n < swordAmounts.size(); n++)
-                    curve &= Math.abs(swordAmounts.get(n) - 2 * 1.43 * Math.max(.15, 1 - .01 * n)) < .0001;
+                    curve &= Math.abs(swordAmounts.get(n) - 2.43 * Math.max(.15, 1 - .01 * n)) < .0001;
                 verify(curve, "post-seal C, additive sword decay and 15 percent floor over " + swordAmounts.size() + " impacts");
                 verify(!bonus.isEmpty() && bonus.stream().allMatch(d -> Math.abs(d-1) < .0001),
                         "unstunned fixed true component " + bonus.size());

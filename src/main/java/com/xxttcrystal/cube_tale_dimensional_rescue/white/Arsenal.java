@@ -119,8 +119,8 @@ final class Arsenal {
             double constant = raw.value("projectile_damage_bonus") + velocity
                     + ModAttributes.value(player, "dodge_chance") - 1;
             var values = new HashMap<>(raw.values());
-            // Only this spell's attack snapshot has already consumed the fixed projectile bonus.
-            values.put("projectile_damage_bonus", 0d);
+            // C already includes the projectile multiplier. Neutralize it only for this attack.
+            values.put("projectile_damage_bonus", 1d);
             return new Shot(new OffensiveSnapshot(raw.owner(), values), Math.max(0, constant), velocity, hits);
         }
     }

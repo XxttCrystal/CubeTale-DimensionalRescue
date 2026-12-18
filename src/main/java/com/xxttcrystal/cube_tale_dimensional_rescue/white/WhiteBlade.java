@@ -121,7 +121,7 @@ public final class WhiteBlade extends Projectile {
 
     void throwKnife(Arsenal.Shot shot, Vec3 direction, boolean high) {
         knockDown = high;
-        fly(Phase.STORM, shot, direction, 1.45, high ? direction.length() : 32, high ? 6 : 9);
+        fly(Phase.STORM, shot, direction, 1.45, high ? direction.length() : 32, high ? 4 : 6);
     }
 
     void suspend(Vec3 direction, Arsenal.Hits hits) {
@@ -158,22 +158,22 @@ public final class WhiteBlade extends Projectile {
     }
 
     void release(Vec3 aimPoint, Arsenal.Shot shot) {
-        fly(Phase.PETAL, shot, aimPoint.subtract(position()), 1.6, 24, 6);
+        fly(Phase.PETAL, shot, aimPoint.subtract(position()), 1.6, 24, 3);
     }
 
     void recall(Arsenal.Shot shot, Vec3 origin) {
         aim = origin;
         pending = null;
-        fly(Phase.RETURN, shot, origin.subtract(position()), .8, Double.POSITIVE_INFINITY, 3);
+        fly(Phase.RETURN, shot, origin.subtract(position()), .8, Double.POSITIVE_INFINITY, 2);
     }
 
     void shootArrow(Arsenal.Shot shot, Vec3 direction, int power) {
         full = power >= 50;
-        fly(Phase.ARROW, shot, direction, 3, 64, 50 + power);
+        fly(Phase.ARROW, shot, direction, 3, 64, 30 * (1 + power / 50.0));
     }
 
     void sword(Arsenal.Shot shot, Vec3 direction) {
-        fly(Phase.SWORD, shot, direction, 1.5, 32, 2);
+        fly(Phase.SWORD, shot, direction, 1.5, 32, 1);
     }
 
     @Override public void tick() {

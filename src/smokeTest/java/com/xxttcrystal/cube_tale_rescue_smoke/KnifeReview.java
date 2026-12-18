@@ -84,30 +84,30 @@ final class KnifeReview {
         sweep(knives.get(1), front, 0, "dodge");
         front.getAttribute(ModAttributes.get("dodge_chance")).setBaseValue(0);
         verify(stun() == 0, "no stun on shield or dodge");
-        front.setAbsorptionAmount(4);
+        front.setAbsorptionAmount(8);
         float health = front.getHealth();
-        sweep(knives.get(2), front, .9, "low first after shield and dodge");
+        sweep(knives.get(2), front, 6.6, "low first after shield and dodge");
         verify(stun() == 10 && front.getHealth() == health, "10 ticks on absorption only");
         front.setAbsorptionAmount(0);
         front.removeEffect(ContentEffects.STUN);
         front.getAttribute(ModAttributes.get("effect_resistance")).setBaseValue(.5);
-        sweep(knives.get(3), front, .864, "low second after absorption");
+        sweep(knives.get(3), front, 6.6 * .96, "low second after absorption");
         verify(stun() == 5, "half resistance gives five ticks");
         front.removeEffect(ContentEffects.STUN);
         front.getAttribute(ModAttributes.get("effect_resistance")).setBaseValue(0);
         ControlImmunity.grant(front, 30);
         for (int i = 2; i < 15; i++)
-            sweep(knives.get(2 + i), front, .9 * Math.max(.50, 1 - i * .04), "low #" + (i + 1));
+            sweep(knives.get(2 + i), front, 6.6 * Math.max(.50, 1 - i * .04), "low #" + (i + 1));
         verify(stun() == 0 && rear.getHealth() == 500, "immunity prevents stun and rear untouched");
         rear.setPos(rear.position().add(3, 0, 0));
-        sweep(knives.get(17), rear, .9, "other target starts at full damage");
+        sweep(knives.get(17), rear, 6.6, "other target starts at full damage");
         verify(rear.hasEffect(ContentEffects.STUN), "other target stunned");
         rear.removeEffect(ContentEffects.STUN);
-        rear.getAttribute(ModAttributes.get("critical_health")).setBaseValue(10);
+        rear.getAttribute(ModAttributes.get("critical_health")).setBaseValue(20);
         rear.setHealth(0);
-        sweep(knives.get(18), rear, .864, "critical reserve only");
+        sweep(knives.get(18), rear, 6.6 * .96, "critical reserve only");
         verify(Vitality.isCritical(rear) && rear.hasEffect(ContentEffects.STUN), "stun on critical reserve");
-        sweep(knives.get(19), rear, .828, "critical reserve advances falloff");
+        sweep(knives.get(19), rear, 6.6 * .92, "critical reserve advances falloff");
         rear.setHealth(500);
     }
 
@@ -118,7 +118,7 @@ final class KnifeReview {
         var knives = blades(p, RETURN);
         verify(knives.size() == survivors.size(), "only surviving knives recalled " + knives.size());
         for (int i = 0; i < 14; i++)
-            sweep(knives.get(i), front, .3 * Math.max(.4, 1 - i * .05), "return #" + (i + 1));
+            sweep(knives.get(i), front, 2.2 * Math.max(.4, 1 - i * .05), "return #" + (i + 1));
         verify(stun() == 0 && rear.getHealth() == 500, "return neither stuns nor pierces");
         // Move the owner away so crossing the frozen point really enters the steering branch.
         var origin = p.getBoundingBox().getCenter();
@@ -130,7 +130,7 @@ final class KnifeReview {
             b.tick();
             verify(b.phase() == SEEK && !b.isRemoved(), "crossed fixed point " + i);
         }
-        sweep(knives.get(14), front, .12, "steering uses same target counter");
+        sweep(knives.get(14), front, .88, "steering uses same target counter");
         seeking = knives.get(15);
         returning = knives.get(16);
         verify(rear.getHealth() == 500, "steering stops at first target");
@@ -170,7 +170,7 @@ final class KnifeReview {
             case 9, 11, 13 -> {
                 for (var blade : blades(p, STORM)) {
                     int index = highHits++;
-                    sweep(blade, front, .6 * Math.max(.5, 1 - index * .04), "high #" + (index + 1));
+                    sweep(blade, front, 4.4 * Math.max(.5, 1 - index * .04), "high #" + (index + 1));
                 }
             }
             case 35 -> {
@@ -187,7 +187,7 @@ final class KnifeReview {
             case 81 -> {
                 var shots = blades(p, PETAL);
                 verify(shots.size() == 5, "five petals released");
-                if (!shots.isEmpty()) sweep(shots.getFirst(), front, .6, "petal");
+                if (!shots.isEmpty()) sweep(shots.getFirst(), front, 3.3, "petal");
                 verify(rear.getHealth() == 500 && stun() == 0, "petal stops at front without stun");
             }
             case 101 -> cast(p, PETALS);

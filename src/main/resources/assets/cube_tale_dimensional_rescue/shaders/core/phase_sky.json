@@ -1,0 +1,9 @@
+{
+  "vertex": "cube_tale_dimensional_rescue:phase_sky",
+  "fragment": "cube_tale_dimensional_rescue:phase_sky",
+  "samplers": [{"name":"Sampler0"},{"name":"Sampler1"}],
+  "uniforms": [
+    {"name":"InvViewProjection","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"Clock","type":"float","count":1,"values":[0]}
+  ]
+}

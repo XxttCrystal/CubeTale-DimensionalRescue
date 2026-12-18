@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "cube_tale_dimensional_rescue:block/fire_sandstone"
+  }
+}

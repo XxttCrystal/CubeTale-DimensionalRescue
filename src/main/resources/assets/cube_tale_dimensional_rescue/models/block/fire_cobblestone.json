@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "cube_tale_dimensional_rescue:block/fire_cobblestone"
+  }
+}

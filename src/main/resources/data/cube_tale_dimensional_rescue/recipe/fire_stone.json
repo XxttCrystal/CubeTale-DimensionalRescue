@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "cube_tale_dimensional_rescue:fire_cobblestone"
+  },
+  "result": {
+    "id": "cube_tale_dimensional_rescue:fire_stone"
+  },
+  "experience": 0.1,
+  "cookingtime": 200
+}

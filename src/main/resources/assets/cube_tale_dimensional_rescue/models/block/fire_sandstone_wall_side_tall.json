@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_side_tall",
+  "textures": {
+    "wall": "cube_tale_dimensional_rescue:block/fire_sandstone"
+  }
+}

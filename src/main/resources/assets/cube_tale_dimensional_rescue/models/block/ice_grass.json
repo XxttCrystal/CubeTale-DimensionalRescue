@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "cube_tale_dimensional_rescue:block/ice_grass"
+  },
+  "render_type": "minecraft:cutout"
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "cube_tale_dimensional_rescue:fire_sandstone"
+    }
+  },
+  "result": {
+    "count": 4,
+    "id": "cube_tale_dimensional_rescue:fire_sandstone_stairs"
+  }
+}

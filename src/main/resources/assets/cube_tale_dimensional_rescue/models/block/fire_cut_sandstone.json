@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "cube_tale_dimensional_rescue:block/fire_sandstone_top",
+    "side": "cube_tale_dimensional_rescue:block/fire_cut_sandstone"
+  }
+}

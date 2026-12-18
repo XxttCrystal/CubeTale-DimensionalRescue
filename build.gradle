@@ -141,6 +141,13 @@ neoForge {
         cube_tale_rescue_smoke { sourceSet sourceSets.smokeTest }
     }
     runs {
+        skySmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-sky-smoke')
+            systemProperty 'cubetale.skySmoke', 'true'
+            programArguments.addAll('--width', '1280', '--height', '800')
+        }
         endMenuSmokeClient {
             client()
             taskBefore installSmokeBoot
@@ -296,7 +303,7 @@ neoForge {
         }
         configureEach {
             def ids = [rescue_mod_id, mod_id, content_mod_id]
-            if (name in ['endMenuSmokeClient', 'traceSmokeClient', 'iceSmokeClient', 'whiteSmokeClient']) ids += 'cube_tale_rescue_smoke'
+            if (name in ['skySmokeClient', 'endMenuSmokeClient', 'traceSmokeClient', 'iceSmokeClient', 'whiteSmokeClient']) ids += 'cube_tale_rescue_smoke'
             if (name in ['rollSmokeClient', 'dragonEntrancePreviewClient', 'beaconStudioClient', 'monsterSmoke', 'characterSmokeClient', 'dragonRoarSmokeClient', 'blackDragonSmokeClient', 'dragonSkillsSmokeClient', 'dragonGodGearSmokeClient', 'stariverWeaponClient', 'characterAdmissionSmokeServer', 'characterAdmissionSmokeClient']) ids += 'cube_tale_rescue_smoke'
             loadedMods = ids.collect { project.neoForge.mods.getByName(it) }
         }
@@ -310,6 +317,12 @@ tasks.register('checkWhiteArrowGeometry', JavaExec) {
     dependsOn tasks.named('compileGeometryTestJava')
     classpath = sourceSets.geometryTest.runtimeClasspath
     mainClass = 'com.xxttcrystal.cube_tale_dimensional_rescue.white.ArrowCrossSectionCheck'
+}
+
+tasks.named('runSkySmokeClient').configure {
+    def report = rootProject.file('runs/rescue-sky-smoke/sky-report.txt')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast { if (!report.isFile()) throw new GradleException("Missing sky report: ${report}") }
 }
 
 tasks.named('runEndMenuSmokeClient').configure {

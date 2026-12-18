@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "cube_tale_dimensional_rescue:block/fire_sandstone_slab"
+    },
+    "type=top": {
+      "model": "cube_tale_dimensional_rescue:block/fire_sandstone_slab_top"
+    },
+    "type=double": {
+      "model": "cube_tale_dimensional_rescue:block/fire_sandstone"
+    }
+  }
+}

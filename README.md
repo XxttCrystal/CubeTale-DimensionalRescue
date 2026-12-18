@@ -19,6 +19,14 @@ Minecraft **1.21.1** · NeoForge **21.1.264** · Java **21**
 
 默认分号键打开「行迹之路」。所有角色共用余额，每个角色分别保存节点进度。黑龙 BOSS 由管理员强制设置，普通选角列表不提供该职业。
 
+## 维度超越之地
+
+新建世界默认使用四相空岛。北方冰相、南方火相、东方主相和西方异相围绕重生之地。单人世界载入时，星空沿像素裂纹分离，露出实际场景。旧存档保留原有地形，建议先备份。
+
+[地貌、入场与测试坐标](https://github.com/XxttCrystal/CubeTale/blob/main/docs/TRANSCENDENCE.md) · [世界生成](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/worldgen) · [入场动画](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/client/menu/WorldFracture.java)
+
+在总仓 Core 目录执行 `./gradlew -PcubeTaleSuite :rescue:runSkySmokeClient` 运行可见专项测试。测试独立创建临时世界、采集截图并重开存档。
+
 ## 源码导览
 
 [角色注册](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/api/Characters.java) · [行迹](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/character/trace) · [怪物](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/monster) · [白魔](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/white) · [启动窗口](src/earlyWindow)

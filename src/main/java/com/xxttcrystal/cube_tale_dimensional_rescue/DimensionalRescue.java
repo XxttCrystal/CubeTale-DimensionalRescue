@@ -19,6 +19,7 @@ public final class DimensionalRescue {
     public static final String MOD_ID = "cube_tale_dimensional_rescue";
 
     public DimensionalRescue(IEventBus bus, ModContainer container) {
+        com.xxttcrystal.cube_tale_dimensional_rescue.worldgen.SkyWorld.register(bus);
         RescueItems.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.roll.RollDodge.register(bus);
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {

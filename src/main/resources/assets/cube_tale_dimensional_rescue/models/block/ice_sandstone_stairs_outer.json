@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "side": "cube_tale_dimensional_rescue:block/fire_sandstone",
+    "top": "cube_tale_dimensional_rescue:block/fire_sandstone_top",
+    "bottom": "cube_tale_dimensional_rescue:block/fire_sandstone_top"
+  }
+}

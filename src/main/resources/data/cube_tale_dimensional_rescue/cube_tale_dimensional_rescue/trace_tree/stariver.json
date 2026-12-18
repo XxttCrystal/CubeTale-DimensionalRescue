@@ -1,0 +1,20 @@
+{
+  "nodes": [
+    {"id": "lightning_1", "x": 0, "y": -36, "effect": "lightning", "parents": []},
+    {"id": "lightning_2", "x": 0, "y": -20, "effect": "lightning", "parents": ["lightning_1"]},
+    {"id": "lightning_3", "x": 0, "y": -9, "effect": "lightning", "parents": ["lightning_2"]},
+    {"id": "wind_1", "x": -36, "y": -12, "effect": "wind", "parents": []},
+    {"id": "wind_2", "x": -16, "y": 6, "effect": "wind", "parents": ["wind_1"]},
+    {"id": "wind_3", "x": -23, "y": 32, "effect": "wind", "parents": ["wind_2"]},
+    {"id": "earth_1", "x": 36, "y": -12, "effect": "earth", "parents": []},
+    {"id": "earth_2", "x": 16, "y": 6, "effect": "earth", "parents": ["earth_1"]},
+    {"id": "earth_3", "x": 23, "y": 32, "effect": "earth", "parents": ["earth_2"]},
+    {"id": "attack_1", "x": -12, "y": -12, "effect": "attack", "parents": ["lightning_1", "distance_1"]},
+    {"id": "attack_2", "x": 12, "y": -12, "effect": "attack", "parents": ["lightning_1", "distance_2"]},
+    {"id": "distance_1", "x": -24, "y": -12, "effect": "distance", "parents": ["wind_1"]},
+    {"id": "distance_2", "x": 24, "y": -12, "effect": "distance", "parents": ["earth_1"]},
+    {"id": "recharge", "x": 0, "y": 16, "effect": "recharge", "parents": ["wind_3", "earth_3"]},
+    {"id": "count", "x": 0, "y": 28, "effect": "count", "parents": ["recharge"]},
+    {"id": "confluence", "x": 0, "y": 2, "effect": "power", "major": true, "parents": ["lightning_3", "wind_3", "earth_3"]}
+  ]
+}

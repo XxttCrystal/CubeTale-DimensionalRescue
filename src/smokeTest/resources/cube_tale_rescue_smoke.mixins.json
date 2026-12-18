@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.xxttcrystal.cube_tale_rescue_smoke.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["BackgroundMouseMixin", "IceAudioProbe", "IceActivationProbe"],
+  "injectors": { "defaultRequire": 1 }
+}

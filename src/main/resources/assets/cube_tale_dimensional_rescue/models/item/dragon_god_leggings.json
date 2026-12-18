@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cube_tale_dimensional_rescue:item/dragon_god_leggings"
+  }
+}

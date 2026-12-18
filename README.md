@@ -1,0 +1,38 @@
+# CubeTale Dimensional Rescue · 方块传说：超维救援
+
+[项目集合](https://github.com/XxttCrystal/CubeTale) · [安装与联动](https://github.com/XxttCrystal/CubeTale/blob/main/docs/INSTALL.md) · [开发指南](https://github.com/XxttCrystal/CubeTale/blob/main/docs/BUILD.md) · [MIT](LICENSE)
+
+Minecraft **1.21.1** · NeoForge **21.1.264** · Java **21**
+
+在 [Core](https://github.com/XxttCrystal/CubeTale-Core) 和 [Magic](https://github.com/XxttCrystal/CubeTale-Magic) 上加入入场选角、职业技能、武器、行迹成长和怪物变体。多人倒地与救援由可选的 PlayerRevive 和 CreativeCore 提供。
+
+**0.1.0** · `cube_tale_dimensional_rescue` · 完整前置见[安装表](https://github.com/XxttCrystal/CubeTale/blob/main/docs/INSTALL.md)
+
+## 从选角开始
+
+| 角色 | 初次体验 |
+| --- | --- |
+| 无忆战士·Stariver | 在三种武器间切换，沿「五星同契」解锁行迹 |
+| 🧊🧊🧊 | 用冰霜武器和「冰敕」组织战场 |
+| 白魔 | 携带皇后弓·冥灯和牙刻，利用飞刀召回和隐身调整位置 |
+| 空职业 | 不领取职业初始装备，保留普通玩法 |
+
+默认分号键打开「行迹之路」。所有角色共用余额，每个角色分别保存节点进度。黑龙 BOSS 由管理员强制设置，普通选角列表不提供该职业。
+
+## 源码导览
+
+[角色注册](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/api/Characters.java) · [行迹](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/character/trace) · [怪物](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/monster) · [白魔](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/white) · [启动窗口](src/earlyWindow)
+
+## 从源码构建
+
+先安装 Git 和 JDK 21。总仓库固定三个项目的配套提交，使用 Core 提供的 Gradle Wrapper 构建。
+
+```sh
+git clone --recurse-submodules https://github.com/XxttCrystal/CubeTale.git
+cd CubeTale/Core
+./gradlew -PcubeTaleSuite :rescue:assemble
+```
+
+Windows PowerShell 中将 `./gradlew` 换成 `.\gradlew.bat`。在同一目录运行 `./gradlew -PcubeTaleSuite exportPlayableMods` 可导出包含联动的 12 个 JAR。运行 `exportMinimumMods` 可另取最低配置。
+
+主包为 `DimensionalRescue/build/libs/cube_tale_dimensional_rescue-0.1.0.jar`。同目录的 `-early-window.jar` 用于客户端冷启动画面。两者用途不同。开发客户端可运行 `./gradlew -PcubeTaleSuite :rescue:runClient`。

@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "cube_tale_dimensional_rescue:item/dragon_god_sword_3d"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "cube_tale_dimensional_rescue:item/dragon_god_sword_gui"
+    }
+  }
+}

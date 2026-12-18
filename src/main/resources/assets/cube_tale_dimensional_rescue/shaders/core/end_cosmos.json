@@ -1,0 +1,12 @@
+{
+  "vertex":"minecraft:position", "fragment":"cube_tale_dimensional_rescue:end_cosmos",
+  "samplers":[{"name":"Sampler0"}],
+  "uniforms":[
+    {"name":"ModelViewMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"CanvasSize","type":"float","count":2,"values":[1,1]},
+    {"name":"Seconds","type":"float","count":1,"values":[0]},
+    {"name":"NativeWindow","type":"float","count":1,"values":[0]},
+    {"name":"LoadProgress","type":"float","count":1,"values":[0]}
+  ]
+}

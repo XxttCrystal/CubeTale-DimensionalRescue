@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": { "layer0": "cube_tale_dimensional_rescue:item/empress_styx" }
+}

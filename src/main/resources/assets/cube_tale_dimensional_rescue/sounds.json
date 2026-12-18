@@ -1,0 +1,10 @@
+{
+  "rending_frost": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.rending_frost",
+    "sounds": ["cube_tale_dimensional_rescue:ice/rending_frost"]
+  },
+  "roll_dodge": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.roll_dodge",
+    "sounds": ["cube_tale_dimensional_rescue:roll_dodge"]
+  }
+}

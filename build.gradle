@@ -1,0 +1,462 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+def gripReview = providers.gradleProperty('weaponGripReview').isPresent()
+def skillsReview = providers.gradleProperty('stariverSkillsReview').isPresent()
+def clarityReview = providers.gradleProperty('clarityReview').isPresent()
+def spearAnimationReview = providers.gradleProperty('spearAnimationReview').isPresent()
+def bladeReview = providers.gradleProperty('bladeReview').isPresent()
+def weaponReviewDir = rootProject.file(skillsReview ? 'runs/stariver-skills' : bladeReview ? 'runs/stariver-blades' : spearAnimationReview ? 'runs/spear-animation' : clarityReview ? 'runs/stariver-clarity' : gripReview ? 'runs/weapon-grips' : 'runs/stariver-weapons')
+
+version = rescue_mod_version
+group = rescue_mod_group_id
+
+// Reuse the workspace's ignored download cache before contacting remote repositories.
+def workspaceCache = repositories.maven {
+    name = 'WorkspaceDownloadCache'
+    url = uri(rootProject.file('.local/maven'))
+}
+repositories.remove(workspaceCache)
+repositories.addFirst(workspaceCache)
+
+repositories {
+    maven {
+        url = uri('https://maven.theillusivec4.top/')
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
+}
+
+def magicLib = project(':')
+def magicContent = project(':content')
+dependencies {
+    implementation magicLib
+    implementation magicContent
+    runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+}
+
+apply from: rootProject.file('gradle/integration-mods.gradle')
+
+base { archivesName = rescue_mod_id }
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+sourceSets {
+    earlyWindow { compileClasspath += sourceSets.main.compileClasspath }
+    smokeTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        // The offline check shares a package with the implementation, outside the smoke mod.
+        java.exclude 'com/xxttcrystal/cube_tale_dimensional_rescue/white/**'
+    }
+    geometryTest {
+        java.srcDir 'src/smokeTest/java'
+        java.include 'com/xxttcrystal/cube_tale_dimensional_rescue/white/**'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations.smokeTestImplementation.extendsFrom configurations.implementation
+configurations.geometryTestImplementation.extendsFrom configurations.implementation
+configurations.geometryTestCompileOnly.extendsFrom configurations.compileOnly
+configurations.smokeTestCompileOnly.extendsFrom configurations.compileOnly
+configurations.smokeTestRuntimeOnly.extendsFrom configurations.runtimeOnly
+
+dependencies {
+    smokeTestCompileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+}
+
+def smokeDirectory = rootProject.file('runs/rescue-monster-smoke')
+def iceIconsOnly = providers.gradleProperty('iceIconsOnly').orElse('false').get().toBoolean()
+def bootName = 'cubetale_end_margin'
+def bootJar = tasks.register('earlyWindowJar', Jar) {
+    archiveClassifier = 'early-window'
+    from sourceSets.earlyWindow.output
+    from 'src/main/resources/assets/cube_tale_dimensional_rescue/shaders/core/end_cosmos.fsh'
+    manifest.attributes('Automatic-Module-Name':'com.xxttcrystal.rescue.boot', 'FMLModType':'LIBRARY')
+}
+tasks.named('assemble').configure { dependsOn bootJar }
+def installBoot = { String taskName, String instance ->
+    def gameDir = rootProject.file("runs/${instance}")
+    def config = new File(gameDir, 'config/fml.toml')
+    tasks.register(taskName, Copy) {
+        from bootJar
+        into new File(gameDir, 'mods')
+        outputs.upToDateWhen { false }
+        doLast {
+            config.parentFile.mkdirs()
+            def text = config.isFile() ? config.getText('UTF-8') : ''
+            def provider = ~/(?m)^\s*earlyWindowProvider\s*=\s*"([^"\r\n]+)"/
+            def match = provider.matcher(text)
+            if (!match.find()) config.setText(text + "\nearlyWindowProvider = \"${bootName}\"\n", 'UTF-8')
+            else if (match.group(1) == 'fmlearlywindow') config.setText(match.replaceFirst("earlyWindowProvider = \"${bootName}\""), 'UTF-8')
+        }
+    }
+}
+def installClientBoot = installBoot('installEndMenuBoot', 'rescue-client')
+def installSmokeBoot = installBoot('installEndMenuSmokeBoot', 'rescue-end-menu')
+def menuSmokeOptions = rootProject.file('runs/rescue-end-menu/options.txt')
+def menuSmokeFml = rootProject.file('runs/rescue-end-menu/config/fml.toml')
+installSmokeBoot.configure {
+    doLast {
+        def lines = menuSmokeOptions.isFile() ? menuSmokeOptions.readLines('UTF-8') : []
+        lines.removeAll { it.startsWith('lang:') || it.startsWith('screenEffectScale:') }
+        menuSmokeOptions.setText((lines + ['lang:zh_cn', 'screenEffectScale:1.0']).join('\n') + '\n', 'UTF-8')
+        def configLines = menuSmokeFml.readLines('UTF-8').findAll { !(it ==~ /\s*earlyWindowMaximized\s*=.*/) }
+        menuSmokeFml.setText((configLines + ['earlyWindowMaximized = true']).join('\n') + '\n', 'UTF-8')
+    }
+}
+def smokeStructure = tasks.register('prepareMonsterSmokeStructure', Copy) {
+    from 'src/smokeTest/structures'
+    into new File(smokeDirectory, 'gameteststructures')
+}
+
+neoForge {
+    version = project.neo_version
+    mods {
+        "${rescue_mod_id}" { sourceSet sourceSets.main }
+        "${mod_id}" { sourceSet magicLib.sourceSets.main }
+        "${content_mod_id}" { sourceSet magicContent.sourceSets.main }
+        cube_tale_rescue_smoke { sourceSet sourceSets.smokeTest }
+    }
+    runs {
+        endMenuSmokeClient {
+            client()
+            taskBefore installSmokeBoot
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-end-menu')
+            systemProperty 'cubetale.endMenuSmoke', 'true'
+            systemProperty 'cubetale.recordPortrait', providers.gradleProperty('recordPortrait').orElse('false').get()
+            systemProperty 'cubetale.startupTransitionOnly', providers.gradleProperty('startupTransitionOnly').orElse('false').get()
+            programArguments.addAll('--width', '1200', '--height', '720')
+        }
+        beaconStudioClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-beacon-studio')
+            systemProperty 'cubetale.beaconStudio', 'true'
+            programArguments.addAll('--width', '1600', '--height', '900')
+        }
+        dragonEntrancePreviewClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-dragon-entrance-preview')
+            systemProperty 'cubetale.blackDragonSmoke', 'true'
+            systemProperty 'cubetale.dragonEntrancePreview', 'true'
+            programArguments.addAll('--width', '960', '--height', '540')
+        }
+        client {
+            client()
+            taskBefore installClientBoot
+            def clientDir = rootProject.file('runs/rescue-client')
+            gameDirectory = clientDir
+            // Windows JDK 21 uses a local socket to wake Netty's selector even in singleplayer.
+            // installClientBoot already creates this directory before the client JVM starts.
+            if (System.getProperty('os.name').startsWith('Windows')) {
+                systemProperty 'jdk.net.unixdomain.tmpdir', clientDir.absolutePath
+            }
+        }
+        server {
+            server()
+            gameDirectory = rootProject.file('runs/rescue-server')
+            programArgument '--nogui'
+        }
+        iceSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-ice')
+            systemProperty 'cubetale.iceSmoke', 'true'
+            systemProperty 'cubetale.iceIconsOnly', iceIconsOnly.toString()
+            systemProperty 'cubetale.iceActivesOnly', providers.gradleProperty('iceActivesOnly').orElse('false').get()
+            systemProperty 'cubetale.iceChainOnly', providers.gradleProperty('iceChainOnly').orElse('false').get()
+            systemProperty 'cubetale.iceCommandOnly', providers.gradleProperty('iceCommandOnly').orElse('false').get()
+            systemProperty 'cubetale.iceCoffinOnly', providers.gradleProperty('iceCoffinOnly').orElse('false').get()
+            systemProperty 'cubetale.iceSilverOnly', providers.gradleProperty('iceSilverOnly').orElse('false').get()
+            systemProperty 'cubetale.iceBackground', providers.gradleProperty('iceBackground').orElse('false').get()
+            systemProperty 'cubetale.iceCapture', providers.gradleProperty('iceCapture').orElse('false').get()
+            programArguments.addAll('--width', '1100', '--height', '740')
+        }
+        whiteSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-white')
+            systemProperty 'cubetale.whiteSmoke', 'true'
+            systemProperty 'cubetale.fangReview', providers.gradleProperty('fangReview').orElse('false').get()
+            systemProperty 'cubetale.styxReview', providers.gradleProperty('styxReview').orElse('false').get()
+            systemProperty 'cubetale.veilReview', providers.gradleProperty('veilReview').orElse('false').get()
+            systemProperty 'cubetale.knifeReview', providers.gradleProperty('knifeReview').orElse('false').get()
+            systemProperty 'cubetale.dragonReview', providers.gradleProperty('dragonReview').orElse('false').get()
+            systemProperty 'cubetale.chainHudReview', providers.gradleProperty('chainHudReview').orElse('false').get()
+            systemProperty 'cubetale.whiteCapture', providers.gradleProperty('whiteCapture').orElse('false').get()
+            systemProperty 'cubetale.iceBackground', providers.gradleProperty('iceBackground').orElse('false').get()
+            if (['styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
+                programArguments.addAll('--width', '1280', '--height', '720')
+            } else programArguments.addAll('--width', '1200', '--height', '760')
+        }
+        traceSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-traces')
+            systemProperty 'cubetale.traceSmoke', 'true'
+            systemProperty 'cubetale.traceReview', providers.gradleProperty('traceReview').isPresent().toString()
+            programArguments.addAll('--width', '1100', '--height', '740')
+        }
+        characterSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-character-smoke')
+            systemProperty 'cubetale.characterSmoke', 'true'
+        }
+        rollSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-roll')
+            systemProperty 'cubetale.rollSmoke', 'true'
+            programArguments.addAll('--width', '1100', '--height', '720')
+        }
+        dragonRoarSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-dragon-roar-smoke')
+            systemProperty 'cubetale.dragonRoarSmoke', 'true'
+        }
+        blackDragonSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-black-dragon-smoke')
+            systemProperty 'cubetale.blackDragonSmoke', 'true'
+        }
+        dragonSkillsSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-dragon-skills-smoke')
+            systemProperty 'cubetale.dragonSkillsSmoke', 'true'
+        }
+        stariverWeaponClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = weaponReviewDir
+            systemProperty 'cubetale.stariverWeapons', 'true'
+            systemProperty 'cubetale.weaponGripReview', gripReview.toString()
+            systemProperty 'cubetale.stariverSkillsReview', skillsReview.toString()
+            systemProperty 'cubetale.clarityReview', clarityReview.toString()
+            systemProperty 'cubetale.bladeReview', bladeReview.toString()
+            systemProperty 'cubetale.spearAnimationReview', spearAnimationReview.toString()
+        }
+        dragonGodGearSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-dragon-god-gear-smoke')
+            systemProperty 'cubetale.dragonGodGearSmoke', 'true'
+        }
+        characterAdmissionSmokeServer {
+            server()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-admission-server')
+            systemProperty 'cubetale.admissionSmokeServer', 'true'
+            programArgument '--nogui'
+        }
+        characterAdmissionSmokeClient {
+            client()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = rootProject.file('runs/rescue-admission-client')
+            systemProperty 'cubetale.admissionSmokeClient', 'true'
+            programArguments.addAll('--username', 'RescueSmoke')
+        }
+        monsterSmoke {
+            server()
+            sourceSet = sourceSets.smokeTest
+            gameDirectory = smokeDirectory
+            systemProperty 'neoforge.gameTestServer', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'cube_tale_rescue_smoke'
+            programArgument '--nogui'
+            taskBefore smokeStructure
+        }
+        configureEach {
+            def ids = [rescue_mod_id, mod_id, content_mod_id]
+            if (name in ['endMenuSmokeClient', 'traceSmokeClient', 'iceSmokeClient', 'whiteSmokeClient']) ids += 'cube_tale_rescue_smoke'
+            if (name in ['rollSmokeClient', 'dragonEntrancePreviewClient', 'beaconStudioClient', 'monsterSmoke', 'characterSmokeClient', 'dragonRoarSmokeClient', 'blackDragonSmokeClient', 'dragonSkillsSmokeClient', 'dragonGodGearSmokeClient', 'stariverWeaponClient', 'characterAdmissionSmokeServer', 'characterAdmissionSmokeClient']) ids += 'cube_tale_rescue_smoke'
+            loadedMods = ids.collect { project.neoForge.mods.getByName(it) }
+        }
+    }
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.smokeTest)
+neoForge.addModdingDependenciesTo(sourceSets.geometryTest)
+
+tasks.register('checkWhiteArrowGeometry', JavaExec) {
+    dependsOn tasks.named('compileGeometryTestJava')
+    classpath = sourceSets.geometryTest.runtimeClasspath
+    mainClass = 'com.xxttcrystal.cube_tale_dimensional_rescue.white.ArrowCrossSectionCheck'
+}
+
+tasks.named('runEndMenuSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-end-menu/end-menu-report.txt')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast { if (!report.isFile()) throw new GradleException("No report from this menu smoke run: ${report}") }
+}
+
+def metadata = tasks.register('generateModMetadata', ProcessResources) {
+    def values = ['minecraft_version_range', 'neo_version', 'loader_version_range', 'mod_license',
+                  'mod_id', 'mod_version', 'content_mod_id', 'content_mod_version',
+                  'rescue_mod_id', 'rescue_mod_version'].collectEntries { key -> [(key): project.property(key)] }
+    inputs.properties values
+    expand values
+    filteringCharset = 'UTF-8'
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+
+sourceSets.main.resources.srcDir metadata
+neoForge.ideSyncTask metadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('runCharacterSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-character-smoke/character-form-report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing character and form smoke report: ${report}")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Character and form smoke failed: ${report}")
+        logger.lifecycle("Character and form smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+
+def admissionServerDirectory = rootProject.file('runs/rescue-admission-server')
+def admissionClientDirectory = rootProject.file('runs/rescue-admission-client')
+tasks.named('runCharacterAdmissionSmokeServer').configure {
+    doFirst {
+        admissionServerDirectory.mkdirs()
+        new File(admissionServerDirectory, 'eula.txt').setText('eula=true\n', 'UTF-8')
+        new File(admissionServerDirectory, 'server.properties').setText('''server-ip=127.0.0.1
+server-port=25579
+online-mode=false
+level-type=minecraft:flat
+view-distance=3
+simulation-distance=3
+''', 'UTF-8')
+        ['admission-state.txt', 'admission-server-report.txt', 'admission-done.txt'].each {
+            java.nio.file.Files.deleteIfExists(new File(admissionServerDirectory, it).toPath())
+        }
+        def id = UUID.nameUUIDFromBytes('OfflinePlayer:RescueSmoke'.getBytes('UTF-8'))
+        ['.dat', '.dat_old'].each {
+            java.nio.file.Files.deleteIfExists(new File(admissionServerDirectory, "world/playerdata/${id}${it}").toPath())
+        }
+    }
+    doLast {
+        def report = new File(admissionServerDirectory, 'admission-server-report.txt')
+        if (!report.isFile() || !report.text.startsWith('passed')) throw new GradleException("Admission server smoke failed: ${report}")
+    }
+}
+tasks.named('runIceSmokeClient').configure {
+    def report = rootProject.file(iceIconsOnly ? 'runs/rescue-ice/skill-icons.json' : 'runs/rescue-ice/report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing ice smoke report")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Ice smoke failed: " + result.failure)
+        logger.lifecycle("Ice smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runWhiteSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-white/report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing White Mage smoke report")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("White Mage smoke failed: " + result.failure)
+        logger.lifecycle("White Mage smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runTraceSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-traces/report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing trace smoke report")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Trace smoke failed: " + result.failure)
+        logger.lifecycle("Trace smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runCharacterAdmissionSmokeClient').configure {
+    def report = new File(admissionClientDirectory, 'admission-client-report.txt')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile() || !report.text.startsWith('passed')) throw new GradleException("Admission client smoke failed: ${report}")
+    }
+}
+
+tasks.named('runBlackDragonSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-black-dragon-smoke/black-dragon-report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing Black Dragon smoke report: ${report}")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Black Dragon smoke failed: ${report}")
+        logger.lifecycle("Black Dragon smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+
+tasks.named('runDragonRoarSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-dragon-roar-smoke/dragon-roar-report.json')
+    doFirst { report.delete() }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing Dragon Roar smoke report: ${report}")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Dragon Roar smoke failed: ${report}")
+        logger.lifecycle("Dragon Roar smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runDragonSkillsSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-dragon-skills-smoke/dragon-skills-report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing Dragon Skills smoke report: ${report}")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Dragon Skills smoke failed: ${report}")
+        logger.lifecycle("Dragon Skills smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runStariverWeaponClient').configure {
+    def report = new File(weaponReviewDir, 'review.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing Stariver weapon review")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Stariver review failed: "+result.failure)
+        logger.lifecycle("Stariver weapon review passed: "+result.checks.size()+" checks")
+    }
+}
+
+tasks.named('runDragonGodGearSmokeClient').configure {
+    def report = rootProject.file('runs/rescue-dragon-god-gear-smoke/dragon-god-gear-report.json')
+    doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
+    doLast {
+        if (!report.isFile()) throw new GradleException("Missing Dragon God Gear smoke report: ${report}")
+        def result = new groovy.json.JsonSlurper().parse(report)
+        if (result.status != 'passed') throw new GradleException("Dragon God Gear smoke failed: ${report}")
+        logger.lifecycle("Dragon God Gear smoke passed: ${result.checks.size()} checks")
+    }
+}
+
+tasks.named('runRollSmokeClient') {
+    def report = rootProject.file('runs/rescue-roll/roll-report.txt')
+    doFirst { report.delete() }
+    doLast {
+        if (!report.isFile() || report.readLines().last() != 'passed') throw new GradleException("Roll smoke failed: ${report}")
+    }
+}

@@ -1,0 +1,122 @@
+{
+  "parent": "minecraft:item/handheld",
+  "loader": "neoforge:separate_transforms",
+  "base": {
+    "parent": "minecraft:item/handheld",
+    "textures": {
+      "layer0": "cube_tale_dimensional_rescue:item/storm_spear"
+    },
+    "display": {
+      "ground": {
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2,
+          0
+        ],
+        "scale": [
+          0.82,
+          0.82,
+          0.41
+        ]
+      },
+      "fixed": {
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.96,
+          0.96,
+          0.48
+        ]
+      },
+      "thirdperson_righthand": {
+        "rotation": [
+          5,
+          270,
+          50
+        ],
+        "translation": [
+          0.0,
+          4.082,
+          1.439
+        ],
+        "scale": [
+          1.7,
+          1.7,
+          0.85
+        ]
+      },
+      "firstperson_righthand": {
+        "rotation": [
+          -20,
+          90,
+          55
+        ],
+        "translation": [
+          1.13,
+          3.395,
+          -1.101
+        ],
+        "scale": [
+          1.36,
+          1.36,
+          0.68
+        ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [
+          5,
+          -270,
+          -50
+        ],
+        "translation": [
+          -0.0,
+          4.082,
+          1.439
+        ],
+        "scale": [
+          1.7,
+          1.7,
+          0.85
+        ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [
+          -20,
+          -90,
+          -55
+        ],
+        "translation": [
+          1.13,
+          3.395,
+          -1.101
+        ],
+        "scale": [
+          1.36,
+          1.36,
+          0.68
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "cube_tale_dimensional_rescue:item/storm_spear_gui"
+      }
+    }
+  }
+}

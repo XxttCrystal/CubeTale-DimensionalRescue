@@ -1,0 +1,68 @@
+{
+  "length": 6,
+  "fade_in": 0,
+  "fade_out": 2,
+  "bones": {
+    "body": {
+      "keyframes": [
+        {
+          "tick": 0,
+          "rotation": [9, 30, 0],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 2,
+          "rotation": [15, -25, 0],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 6,
+          "rotation": [0, 0, 0],
+          "easing": "ease_out"
+        }
+      ]
+    },
+    "main_arm": {
+      "keyframes": [
+        {
+          "tick": 0,
+          "rotation": [-85, 27, -15],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 2,
+          "rotation": [-65, -62, 28],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 6,
+          "rotation": [-13, 0, 0],
+          "easing": "ease_out"
+        }
+      ]
+    }
+  },
+  "first_person": {
+    "main_hand": {
+      "keyframes": [
+        {
+          "tick": 0,
+          "rotation": [-10, -28, 12],
+          "position": [0.08, 0.1, -0.14],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 2,
+          "rotation": [-29, 33, -20],
+          "position": [-0.23, -0.15, -0.31],
+          "easing": "ease_out"
+        },
+        {
+          "tick": 6,
+          "rotation": [0, 0, 0],
+          "easing": "ease_out"
+        }
+      ]
+    }
+  }
+}

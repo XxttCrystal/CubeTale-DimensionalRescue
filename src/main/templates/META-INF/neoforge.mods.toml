@@ -1,0 +1,53 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+
+[[mods]]
+modId = "${rescue_mod_id}"
+version = "${rescue_mod_version}"
+displayName = "方块传说：超维救援"
+description = "CubeTale: Dimensional Rescue. Character selection and starting loadouts."
+
+[[mixins]]
+config = "cube_tale_dimensional_rescue.mixins.json"
+
+[[dependencies.${rescue_mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${rescue_mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${rescue_mod_id}]]
+modId = "${mod_id}"
+type = "required"
+versionRange = "[${mod_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${rescue_mod_id}]]
+modId = "${content_mod_id}"
+type = "required"
+versionRange = "[${content_mod_version},)"
+ordering = "AFTER"
+side = "BOTH"
+[[dependencies.${rescue_mod_id}]]
+modId = "combat_roll"
+type = "required"
+versionRange = "[2.0.6+1.21.1]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${rescue_mod_id}]]
+modId = "cloth_config"
+type = "required"
+versionRange = "[15.0.140,16)"
+ordering = "NONE"
+side = "BOTH"

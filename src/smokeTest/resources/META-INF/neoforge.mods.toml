@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "cube_tale_rescue_smoke"
+version = "0.0.0"
+displayName = "CubeTale Rescue Monster Tests"
+
+[[dependencies.cube_tale_rescue_smoke]]
+modId = "cube_tale_dimensional_rescue"
+type = "required"
+versionRange = "[0.1.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[mixins]]
+config = "cube_tale_rescue_smoke.mixins.json"

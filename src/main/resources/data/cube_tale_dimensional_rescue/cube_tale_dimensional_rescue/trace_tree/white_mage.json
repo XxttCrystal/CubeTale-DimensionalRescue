@@ -1,0 +1,21 @@
+{
+  "nodes": [
+    {"id":"projectile_1","x":-48,"y":28,"effect":"projectile","parents":[]},
+    {"id":"projectile_2","x":-40,"y":14,"effect":"projectile","parents":["projectile_1"]},
+    {"id":"projectile_3","x":-32,"y":0,"effect":"projectile","parents":["projectile_2"]},
+    {"id":"projectile_4","x":-40,"y":-14,"effect":"projectile","parents":["projectile_3"]},
+    {"id":"projectile_5","x":-48,"y":-28,"effect":"projectile","parents":["projectile_4"]},
+    {"id":"velocity_1","x":-20,"y":0,"effect":"velocity","parents":[]},
+    {"id":"velocity_2","x":-10,"y":0,"effect":"velocity","parents":["velocity_1"]},
+    {"id":"velocity_3","x":0,"y":0,"effect":"velocity","parents":["velocity_2"]},
+    {"id":"velocity_4","x":10,"y":0,"effect":"velocity","parents":["velocity_3"]},
+    {"id":"velocity_5","x":20,"y":0,"effect":"velocity","parents":["velocity_4"]},
+    {"id":"precision_1","x":48,"y":28,"effect":"precision","parents":[]},
+    {"id":"precision_2","x":40,"y":14,"effect":"precision","parents":["precision_1"]},
+    {"id":"precision_3","x":32,"y":0,"effect":"precision","parents":["precision_2"]},
+    {"id":"precision_4","x":40,"y":-14,"effect":"precision","parents":["precision_3"]},
+    {"id":"precision_5","x":48,"y":-28,"effect":"precision","parents":["precision_4"]},
+    {"id":"focus","x":0,"y":-31,"effect":"focus","parents":["projectile_3","velocity_3","precision_3"],"major":true},
+    {"id":"pierce","x":0,"y":31,"effect":"pierce","parents":["projectile_3","velocity_3","precision_3"],"major":true}
+  ]
+}

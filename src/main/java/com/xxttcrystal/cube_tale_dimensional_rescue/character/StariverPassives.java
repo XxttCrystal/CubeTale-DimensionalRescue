@@ -6,10 +6,15 @@ import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
 import com.xxttcrystal.cube_tale_dimensional_rescue.item.RescueItems;
 import com.xxttcrystal.cube_tale_dimensional_rescue.mixin.EquipmentRefreshAccess;
-import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers;
+import com.xxttcrystal.cube_tale_dimensional_rescue.spell.RelicSalvo;
+import com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades;
+import com.xxttcrystal.cube_tale_dimensional_rescue.spell.StillClarity;
+import com.xxttcrystal.cube_tale_dimensional_rescue.spell.ThreefoldRotation;
 import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers.Entry;
+import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers;
 import com.xxttcrystal.cube_tale_magic_lib.api.damage.DamageClassification;
 import com.xxttcrystal.cube_tale_magic_lib.api.damage.PeriodicDamage;
+import com.xxttcrystal.cube_tale_magic_lib.api.spell.Spell;
 import com.xxttcrystal.cube_tale_magic_lib.api.spell.event.SpellEvent;
 import com.xxttcrystal.cube_tale_magic_lib.registry.ModAttributes;
 import java.util.ArrayList;
@@ -36,11 +41,18 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class StariverPassives {
+    /** Shared by the fixed skill slots and the pre-selection preview. */
+    public static List<DeferredHolder<Spell, ? extends Spell>> skills() {
+        return List.of(ThreefoldRotation.SKILL, RelicSalvo.SKILL, StillClarity.SKILL,
+                StariverBlades.DANCE, StariverBlades.COMBO);
+    }
+
     public enum Weapon implements StringRepresentable {
         SPEAR(RescueItems.STORM_SPEAR, List.of(
                 new Entry(ModAttributes.get("cooldown_multiplier"), -.15, Operation.ADD_MULTIPLIED_TOTAL),

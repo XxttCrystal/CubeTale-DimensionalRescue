@@ -4,12 +4,15 @@ import static com.xxttcrystal.cube_tale_dimensional_rescue.client.CharacterGui.d
 import static com.xxttcrystal.cube_tale_dimensional_rescue.client.CharacterGui.sprite;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
-import com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterDefinition;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.CharacterPackets;
+import com.xxttcrystal.cube_tale_dimensional_rescue.character.StariverPassives;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.CharacterGui.ArcaneButton;
+import com.xxttcrystal.cube_tale_dimensional_rescue.ice.IceSkills;
+import com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage;
 import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers;
 import com.xxttcrystal.cube_tale_magic_lib.api.spell.Spell;
 import com.xxttcrystal.cube_tale_magic_lib.client.spell.SpellIcons;
@@ -19,23 +22,24 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.Util;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -275,12 +279,45 @@ final class CharacterSelectionScreen extends Screen {
         }
     }
 
-    private String spellHeading() { return Characters.WHITE_MAGE.equals(selected) ? "white_mage.skills" : "spells"; }
+    // Fixed skills are read-only previews, independent of the character's learned starting spells.
+    private record Dossier(List<CharacterDefinition.StartingSpell> skills, List<String> passives) {
+        static Dossier of(List<? extends DeferredHolder<Spell, ? extends Spell>> order, String... passives) {
+            return new Dossier(order.stream().map(s -> new CharacterDefinition.StartingSpell(s.getId(), 1)).toList(),
+                    List.of(passives));
+        }
+    }
 
-    // Fixed role slots are displayed here but must not enter the learned spell list on selection.
+    private static final Map<ResourceLocation, Dossier> DOSSIERS = Map.of(
+            Characters.WHITE_MAGE, Dossier.of(WhiteMage.ORDER, "last_stand", "afterimage", "analysis"),
+            Characters.ICE, Dossier.of(IceSkills.ORDER, "frost_edge", "frost_ward", "ice_immunity"),
+            Characters.STARIVER, Dossier.of(StariverPassives.skills(), "rotation", "guard", "stances", "melee"));
+
+    private String spellHeading() { return DOSSIERS.containsKey(selected) ? "skills" : "spells"; }
+
     private List<CharacterDefinition.StartingSpell> dossierSpells(CharacterDefinition definition) {
-        if (!Characters.WHITE_MAGE.equals(selected)) return definition.startingSpells();
-        return WhiteMage.ORDER.stream().map(s -> new CharacterDefinition.StartingSpell(s.getId(), 1)).toList();
+        Dossier dossier = DOSSIERS.get(selected);
+        return dossier == null ? definition.startingSpells() : dossier.skills();
+    }
+
+    private int renderPassives(GuiGraphics gui, int x, int row) {
+        Dossier dossier = DOSSIERS.get(selected);
+        if (dossier == null) return row;
+        String folder = Characters.WHITE_MAGE.equals(selected) ? "white_mage" : "passive";
+        for (String passive : dossier.passives()) {
+            var icon = DimensionalRescue.id("textures/gui/" + folder + "/" + passive + ".png");
+            boolean present = minecraft.getResourceManager().getResource(icon).isPresent();
+            if (present) {
+                RenderSystem.enableBlend();
+                gui.blit(icon, x, row, 16, 16, 0, 0, 16, 16, 16, 16);
+            }
+            int inset = present ? 20 : 0;
+            String key = selected.getPath() + "." + passive;
+            Component line = Component.empty().append(text(key + ".title").copy().withColor(SECTION_GOLD))
+                    .append("  ").append(text(key));
+            row = Math.max(row + (present ? 16 : 0),
+                    wrapped(gui, line, x + inset, row, BODY_W - inset, BODY_TEXT)) + 5;
+        }
+        return row;
     }
 
     private ItemStack renderDossierContent(GuiGraphics gui, int mouseX, int mouseY) {
@@ -314,17 +351,9 @@ final class CharacterSelectionScreen extends Screen {
             row += 9;
         }
 
-        if (Characters.WHITE_MAGE.equals(selected)) {
-            for (String passive : List.of("last_stand", "afterimage", "analysis")) {
-                RenderSystem.enableBlend();
-                gui.blit(DimensionalRescue.id("textures/gui/white_mage/" + passive + ".png"),
-                        x, row, 16, 16, 0, 0, 32, 32, 32, 32);
-                row = Math.max(row + 16, wrapped(gui, text("white_mage." + passive),
-                        x + 20, row, BODY_W - 20, BODY_TEXT)) + 5;
-            }
-        }
+        row = renderPassives(gui, x, row);
 
-        // 1. Starting Spells
+        // 1. Fixed class skills or learned starting spells
         var spells = dossierSpells(definition);
         row = renderSectionHeader(gui, "badge_spells", spellHeading(), spells.isEmpty(), x, row, clipTop, clipBottom);
         for (CharacterDefinition.StartingSpell starting : spells) {

@@ -213,6 +213,7 @@ neoForge {
             systemProperty 'cubetale.fangReview', providers.gradleProperty('fangReview').orElse('false').get()
             systemProperty 'cubetale.styxReview', providers.gradleProperty('styxReview').orElse('false').get()
             systemProperty 'cubetale.veilReview', providers.gradleProperty('veilReview').orElse('false').get()
+            systemProperty 'cubetale.dossierReview', providers.gradleProperty('dossierReview').orElse('false').get()
             systemProperty 'cubetale.knifeReview', providers.gradleProperty('knifeReview').orElse('false').get()
             systemProperty 'cubetale.dragonReview', providers.gradleProperty('dragonReview').orElse('false').get()
             systemProperty 'cubetale.chainHudReview', providers.gradleProperty('chainHudReview').orElse('false').get()

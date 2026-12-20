@@ -3,6 +3,7 @@ package com.xxttcrystal.cube_tale_rescue_smoke;
 import com.google.gson.GsonBuilder;
 import com.mojang.logging.LogUtils;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
+import com.xxttcrystal.cube_tale_dimensional_rescue.client.LocalCharacterSelection;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TracePackets.Change;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TraceService;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.Stage;
@@ -67,6 +68,7 @@ public final class WhiteSmokeClient {
     private VeilReview veil;
     private KnifeReview knives;
     private FangReview fang;
+    private DossierReview dossiers;
 
     @SubscribeEvent
     public static void audio(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
@@ -220,6 +222,17 @@ public final class WhiteSmokeClient {
                     var rules = new GameRules();
                     rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
                     rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+                    if (Boolean.getBoolean("cubetale.dossierReview")) {
+                        check(LocalCharacterSelection.fresh("dossier-review",
+                                new LevelSettings("dossier", GameType.SURVIVAL, false, Difficulty.NORMAL, true,
+                                        rules, WorldDataConfiguration.DEFAULT),
+                                () -> { throw new AssertionError("review must not create a world"); }, () -> {}),
+                                "opened local character selection");
+                        dossiers = new DossierReview(mc, this::check);
+                        stage = 15;
+                        ticks = 0;
+                        return;
+                    }
                     mc.createWorldOpenFlows().createFreshLevel("white-" + UUID.randomUUID(),
                             new LevelSettings("white", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules,
                                     WorldDataConfiguration.DEFAULT), new WorldOptions(13, false, false),
@@ -342,6 +355,12 @@ public final class WhiteSmokeClient {
                     if (pact.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
                 }
                 case 9 -> reviewHud();
+                case 15 -> {
+                    ticks = 0;
+                    String label = dossiers.step();
+                    if (label == null) finish(null);
+                    else if (!label.isEmpty()) shot(label);
+                }
                 case 14 -> {
                     if (fang.step()) finish(failures.isEmpty() ? null : new AssertionError(failures));
                 }

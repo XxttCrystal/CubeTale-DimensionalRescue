@@ -115,21 +115,9 @@ public final class CharacterSelection {
                 player -> selectedId(player).filter(BlackDragonBoss.ID::equals).isPresent(),
                 player -> state(player).revision());
         bus.addListener(CharacterAdmission::registerTask);
-        com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
-                com.xxttcrystal.cube_tale_dimensional_rescue.spell.ThreefoldRotation.SKILL,
-                StariverPassives::isStariver, player -> state(player).revision());
-        com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
-                com.xxttcrystal.cube_tale_dimensional_rescue.spell.RelicSalvo.SKILL,
-                StariverPassives::isStariver, player -> state(player).revision());
-        com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
-                com.xxttcrystal.cube_tale_dimensional_rescue.spell.StillClarity.SKILL,
-                StariverPassives::isStariver, player -> state(player).revision());
-        com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
-                com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades.DANCE,
-                StariverPassives::isStariver, player -> state(player).revision());
-        com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
-                com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades.COMBO,
-                StariverPassives::isStariver, player -> state(player).revision());
+        for (var skill : StariverPassives.skills())
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    StariverPassives::isStariver, player -> state(player).revision());
         com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(
                 com.xxttcrystal.cube_tale_dimensional_rescue.spell.BlackDragonSpells.DRAGON_SCION,
                 BlackDragonBoss::isBlackDragon,

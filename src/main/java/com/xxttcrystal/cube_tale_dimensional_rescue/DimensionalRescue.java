@@ -37,6 +37,7 @@ public final class DimensionalRescue {
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.RelicSalvo.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.StillClarity.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.register(bus);
         CharacterSelection.register(bus);
         StariverPassives.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.character.IcePassives.register(bus);

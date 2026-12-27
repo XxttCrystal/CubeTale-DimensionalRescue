@@ -91,6 +91,9 @@ public final class RescueItems {
             new SpearItem(SpearItem.Material.IRON, weapon(6.5, 1.4, ModAttributes.get("armor_penetration"), 1, AttributeModifier.Operation.ADD_VALUE)));
     public static final DeferredItem<SwordItem> GALE_SWORD = ITEMS.register("gale_sword", () ->
             new SwordItem(Tiers.IRON, weapon(7.5, 1.6, Attributes.MOVEMENT_SPEED, 0.025, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)));
+    public static final DeferredItem<AxeItem> BURIAL = ITEMS.register("burial", () ->
+            new AxeItem(Tiers.NETHERITE, new Item.Properties().fireResistant()
+                    .attributes(AxeItem.createAttributes(Tiers.NETHERITE, 5.0F, -3.0F))));
     public static final DeferredItem<AxeItem> EARTH_AXE = ITEMS.register("earth_axe", () ->
             new AxeItem(Tiers.IRON, weapon(9, 1.1, null, 0, AttributeModifier.Operation.ADD_VALUE)));
 
@@ -140,6 +143,7 @@ public final class RescueItems {
                     .displayItems((parameters, output) -> {
                         output.accept(STORM_SPEAR.get());
                         output.accept(GALE_SWORD.get());
+                        output.accept(BURIAL.get());
                         output.accept(EARTH_AXE.get());
                         output.accept(SILVER_ASH.get());
                         output.accept(FROST_TOTEM.get());

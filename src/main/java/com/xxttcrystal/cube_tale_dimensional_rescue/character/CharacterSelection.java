@@ -9,6 +9,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterDefinition;
+import com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterEligibility;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TraceService;
@@ -91,6 +92,9 @@ public final class CharacterSelection {
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);
         TraceService.register(bus);
+        for (var skill : One36.ORDER)
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    One36::owner, player -> state(player).revision());
         for (var skill : com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage.ORDER)
             com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
                     com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage::owner, player -> state(player).revision());
@@ -385,6 +389,7 @@ public final class CharacterSelection {
         if (previous.id().filter(BlackDragonBoss.ID::equals).isPresent()) BlackDragonBoss.leave(player);
         if (previous.id().filter(Characters.ICE::equals).isPresent()) IcePassives.leave(player);
         if (previous.id().filter(Characters.WHITE_MAGE::equals).isPresent()) com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage.leave(player);
+        if (One36.owner(player)) One36.leave(player);
         if (previous.id().filter(Characters.STARIVER::equals).isPresent()) StariverPassives.leave(player);
         Characters.selected(player).ifPresent(definition -> PlayerAttributeModifiers.remove(player, MODIFIERS,
                 definition.initialAttributes()));

@@ -288,6 +288,7 @@ final class CharacterSelectionScreen extends Screen {
     }
 
     private static final Map<ResourceLocation, Dossier> DOSSIERS = Map.of(
+            Characters.ONE36, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.ORDER, "tenth_slot"),
             Characters.WHITE_MAGE, Dossier.of(WhiteMage.ORDER, "last_stand", "afterimage", "analysis"),
             Characters.ICE, Dossier.of(IceSkills.ORDER, "frost_edge", "frost_ward", "ice_immunity"),
             Characters.STARIVER, Dossier.of(StariverPassives.skills(), "rotation", "guard", "stances", "melee"));

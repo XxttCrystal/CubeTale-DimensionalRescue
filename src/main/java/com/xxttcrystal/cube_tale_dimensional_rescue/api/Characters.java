@@ -27,6 +27,7 @@ public final class Characters {
     public static final ResourceKey<Registry<CharacterDefinition>> KEY = ResourceKey.createRegistryKey(DimensionalRescue.id("character"));
     public static final ResourceLocation EMPTY = DimensionalRescue.id("empty");
     public static final ResourceLocation ICE = DimensionalRescue.id("ice_emoji");
+    public static final ResourceLocation ONE36 = DimensionalRescue.id("136");
     public static final ResourceLocation WHITE_MAGE = DimensionalRescue.id("white_mage");
     public static final ResourceLocation STARIVER = DimensionalRescue.id("stariver");
     private static final DeferredRegister<CharacterDefinition> DEFINITIONS = DeferredRegister.create(KEY, DimensionalRescue.MOD_ID);
@@ -68,6 +69,10 @@ public final class Characters {
                         new Entry(ModAttributes.get("water_power"), -1, Operation.ADD_MULTIPLIED_TOTAL),
                         new Entry(ModAttributes.get("light_power"), -1, Operation.ADD_MULTIPLIED_TOTAL)
                 )));
+        DEFINITIONS.register(ONE36.getPath(), () -> new CharacterDefinition(
+                Component.translatable("character.cube_tale_dimensional_rescue.136.name"),
+                Component.translatable("character.cube_tale_dimensional_rescue.136.description"),
+                DimensionalRescue.id("gui/136"), List.of(RescueItems.BURIAL.toStack()), List.of(), List.of()));
         DEFINITIONS.register(BlackDragonBoss.ID.getPath(), () -> new CharacterDefinition(
                 Component.translatable("character.cube_tale_dimensional_rescue.black_dragon_boss.name"),
                 Component.translatable("character.cube_tale_dimensional_rescue.black_dragon_boss.description"),

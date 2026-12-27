@@ -246,7 +246,10 @@ final class IceActiveSmoke {
     record Peer(ServerPlayer player, EmbeddedChannel embedded) {}
     static Peer peer(ServerPlayer p, String name) {
         // Make the integrated server own login, team, death and respawn. No second window or socket.
-        var profile = new GameProfile(UUID.randomUUID(), name);
+        return peer(p,new GameProfile(UUID.randomUUID(), name),true);
+    }
+
+    static Peer peer(ServerPlayer p, GameProfile profile, boolean fresh) {
         var server = p.server;
         var info = ClientInformation.createDefault();
         var ally = new ServerPlayer(server, p.serverLevel(), profile, info);
@@ -260,8 +263,10 @@ final class IceActiveSmoke {
         ChannelAttributes.setConnectionType(channel, type);
         ChannelAttributes.setPayloadSetup(channel, ChannelAttributes.getPayloadSetup(p.connection.getConnection()));
         server.getPlayerList().placeNewPlayer(channel, ally, new CommonListenerCookie(profile, 0, info, false, type));
-        ally.setGameMode(GameType.SURVIVAL);
-        role(ally, Characters.EMPTY);
+        if (fresh) {
+            ally.setGameMode(GameType.SURVIVAL);
+            role(ally, Characters.EMPTY);
+        }
         return new Peer(ally, embedded);
     }
 

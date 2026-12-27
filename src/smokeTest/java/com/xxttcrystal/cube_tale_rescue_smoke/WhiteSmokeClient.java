@@ -49,6 +49,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Fresh local world, native render target snapshots and server-side gameplay assertions. */
 @EventBusSubscriber(modid = CharacterSmokeFixtures.MOD_ID, value = Dist.CLIENT)
 public final class WhiteSmokeClient {
+    private static final boolean ONE36 = Boolean.getBoolean("cubetale.one36Review");
+    private One36Review one36;
     private static volatile WhiteSmokeClient suite;
     private final Minecraft mc = Minecraft.getInstance();
     private final long deadline = System.nanoTime() + 360_000_000_000L;
@@ -97,6 +99,11 @@ public final class WhiteSmokeClient {
 
     @SubscribeEvent public static void server(ServerTickEvent.Post e) {
         var s = suite;
+        if (s != null && s.stage == 29 && s.error == null) {
+            try { s.one36.tick(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
+            return;
+        }
         if (s != null && s.stage == 12 && s.veil != null && s.error == null) {
             try { s.veil.serverTick(); }
             catch (Throwable error) { s.error=error; }
@@ -243,12 +250,12 @@ public final class WhiteSmokeClient {
                 case 1 -> {
                     if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("CharacterSelectionScreen")) return;
                     mc.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
-                            .findFirst().orElseThrow().setValue("white_mage");
+                            .findFirst().orElseThrow().setValue(ONE36 ? "136" : "white_mage");
                     next();
                 }
                 case 2 -> {
-                    if (ticks == 5) { shot("selection"); dossier(6); }
-                    if (ticks == 10) { shot("selection-passive"); dossier(6); }
+                    if (ticks == 5) { shot("selection"); dossier(ONE36 ? 3 : 6); }
+                    if (ticks == 10) { shot("selection-passive"); dossier(ONE36 ? 4 : 6); }
                     if (ticks == 15) { shot("selection-skills"); dossier(Boolean.getBoolean("cubetale.fangReview") ? 8 : 4); }
                     if (ticks < 20) return;
                     shot("selection-starter");
@@ -257,7 +264,20 @@ public final class WhiteSmokeClient {
                             .findFirst().orElseThrow().onPress();
                     next();
                 }
+                case 29 -> {
+                    one36.client(mc, this::shot);
+                    if (one36.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
                 case 3 -> {
+                    if (ONE36) {
+                        if (ticks < 65 || mc.player == null || mc.screen != null) return;
+                        player = mc.player.getUUID();
+                        one36 = new One36Review(this::recordCheck);
+                        shot("136-start");
+                        ticks = 0;
+                        stage = 29;
+                        return;
+                    }
                     if (ticks < 75 || mc.player == null || mc.screen != null || !WhiteMage.owner(mc.player)) return;
                     check(Stage.get() != null, "Styx stage decoded");
                     for (var skill : WhiteMage.ORDER) {
@@ -465,7 +485,7 @@ public final class WhiteSmokeClient {
     }
 
     private void finish(Throwable failure) {
-        if (failure != null) LogUtils.getLogger().error("White Mage failed at {} / {}", stage, game.age, failure);
+        if (failure != null) LogUtils.getLogger().error("{} failed at {} / {}", ONE36 ? "136" : "White Mage", stage, game.age, failure);
         var result = Map.of("status", failure == null ? "passed" : "failed", "stage", stage, "age", game.age,
                 "checks", List.copyOf(checks), "failures", List.copyOf(failures),
                 "captures", captures, "failure", failure == null ? "" : failure.toString());

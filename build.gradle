@@ -208,7 +208,10 @@ neoForge {
         whiteSmokeClient {
             client()
             sourceSet = sourceSets.smokeTest
-            gameDirectory = rootProject.file('runs/rescue-white')
+            def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
+            systemProperty 'cubetale.one36Review', one36.toString()
+            systemProperty 'cubetale.one36Timers', providers.gradleProperty('one36Timers').orElse('false').get()
+            gameDirectory = rootProject.file(one36 ? 'runs/rescue-136' : 'runs/rescue-white')
             systemProperty 'cubetale.whiteSmoke', 'true'
             systemProperty 'cubetale.fangReview', providers.gradleProperty('fangReview').orElse('false').get()
             systemProperty 'cubetale.styxReview', providers.gradleProperty('styxReview').orElse('false').get()
@@ -219,7 +222,7 @@ neoForge {
             systemProperty 'cubetale.chainHudReview', providers.gradleProperty('chainHudReview').orElse('false').get()
             systemProperty 'cubetale.whiteCapture', providers.gradleProperty('whiteCapture').orElse('false').get()
             systemProperty 'cubetale.iceBackground', providers.gradleProperty('iceBackground').orElse('false').get()
-            if (['styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
+            if (one36 || ['styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
                 programArguments.addAll('--width', '1280', '--height', '720')
             } else programArguments.addAll('--width', '1200', '--height', '760')
         }
@@ -401,13 +404,15 @@ tasks.named('runIceSmokeClient').configure {
 }
 
 tasks.named('runWhiteSmokeClient').configure {
-    def report = rootProject.file('runs/rescue-white/report.json')
+    def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
+    def label = one36 ? '136' : 'White Mage'
+    def report = rootProject.file(one36 ? 'runs/rescue-136/report.json' : 'runs/rescue-white/report.json')
     doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
     doLast {
-        if (!report.isFile()) throw new GradleException("Missing White Mage smoke report")
+        if (!report.isFile()) throw new GradleException("Missing ${label} smoke report")
         def result = new groovy.json.JsonSlurper().parse(report)
-        if (result.status != 'passed') throw new GradleException("White Mage smoke failed: " + result.failure)
-        logger.lifecycle("White Mage smoke passed: ${result.checks.size()} checks")
+        if (result.status != 'passed') throw new GradleException("${label} smoke failed: " + result.failure)
+        logger.lifecycle("${label} smoke passed: ${result.checks.size()} checks")
     }
 }
 

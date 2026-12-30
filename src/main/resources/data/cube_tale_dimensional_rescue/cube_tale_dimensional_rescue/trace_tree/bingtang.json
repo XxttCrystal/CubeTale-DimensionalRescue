@@ -1,0 +1,22 @@
+{
+  "nodes": [
+    {"id": "pulse", "x": -45, "y": -24, "effect": "healing", "parents": []},
+    {"id": "asepsis", "x": -27, "y": -24, "effect": "speed", "parents": ["pulse"]},
+    {"id": "infusion", "x": -9, "y": -24, "effect": "light", "parents": ["asepsis"]},
+    {"id": "revival", "x": 9, "y": -24, "effect": "healing", "parents": ["infusion"]},
+    {"id": "hemostasis", "x": 27, "y": -24, "effect": "count", "parents": ["revival"]},
+    {"id": "lifeline", "x": 45, "y": -24, "effect": "vitality", "parents": ["hemostasis"], "major": true},
+    {"id": "calibration", "x": -45, "y": 0, "effect": "projectile", "parents": []},
+    {"id": "pressure", "x": -27, "y": 0, "effect": "spell", "parents": ["calibration"]},
+    {"id": "sidestep", "x": -9, "y": 0, "effect": "speed", "parents": ["pressure"]},
+    {"id": "scatter", "x": 9, "y": 0, "effect": "projectile", "parents": ["sidestep"]},
+    {"id": "traverse", "x": 27, "y": 0, "effect": "projectile", "parents": ["scatter"]},
+    {"id": "jet", "x": 45, "y": 0, "effect": "ballistics", "parents": ["traverse"], "major": true},
+    {"id": "spectrum", "x": -45, "y": 24, "effect": "spell", "parents": []},
+    {"id": "formulation", "x": -27, "y": 24, "effect": "light", "parents": ["spectrum"]},
+    {"id": "radiance", "x": -9, "y": 24, "effect": "mana", "parents": ["formulation"]},
+    {"id": "reserve", "x": 9, "y": 24, "effect": "light", "parents": ["radiance"]},
+    {"id": "focus", "x": 27, "y": 24, "effect": "spell", "parents": ["reserve"]},
+    {"id": "catalysis", "x": 45, "y": 24, "effect": "spell_mastery", "parents": ["focus"], "major": true}
+  ]
+}

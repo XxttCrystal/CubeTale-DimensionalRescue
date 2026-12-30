@@ -74,6 +74,12 @@ public final class DragonPose {
         }
     }
 
+    /** Two-segment arm for other weapons with a fixed palm contact, in model pixels. */
+    public static void reach(ModelPart part, Vector3f shoulder, Vector3f contact, float side, float length) {
+        arm(part, BowRig.arm(new Vector3f(shoulder).add(0,-1.85f,.35f),
+                new Vector3f(contact).add(0,-1.85f,.35f), new Vector3f(-side,.95f,.2f), length, 0, 0));
+    }
+
     private static void arm(ModelPart part,BowRig.Arm arm) {
         var p=arm.shoulder();
         var r=arm.rotation();

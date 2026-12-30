@@ -197,7 +197,16 @@ public final class StariverBlades extends Spell {
         SpellPipeline.cancelCharacterChain(player,CHAIN,CastEndReason.INTERRUPTED_CONDITION);
         finish(player,true);
     }
+    public static void renew(ServerPlayer player) {
+        Run run = player.getExistingDataOrNull(RUN);
+        if (run == null) return;
+        long end = player.level().getGameTime() + 100;
+        if (run.pierceEnd > 0) run.pierceEnd = end;
+        if (run.stacks > 0 && run.expire > 0) run.expire = end;
+    }
+
     private static void tick(ServerPlayer player) {
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(player)) return;
         Run run=player.getData(RUN);long now=player.level().getGameTime();
         if(!StariverPassives.isStariver(player)){clear(player);return;}
         if(run.pierceEnd>0 && now>=run.pierceEnd) {

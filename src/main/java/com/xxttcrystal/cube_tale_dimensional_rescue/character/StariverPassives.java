@@ -233,7 +233,22 @@ public final class StariverPassives {
         }
     }
 
+    /** Renew active stance bonuses without changing weapons or recreating a spent guard. */
+    public static void renewBonuses(ServerPlayer player) {
+        var state = player.getExistingDataOrNull(STATE);
+        if (state != null) {
+            var effects = new EnumMap<Weapon, Long>(Weapon.class);
+            long end = player.level().getGameTime() + LINGER_TICKS;
+            state.effects().forEach((weapon, until) -> effects.put(weapon, Math.max(until, end)));
+            player.setData(STATE, new State(state.weapon(), state.sequence(), state.guard(), effects));
+        }
+        com.xxttcrystal.cube_tale_dimensional_rescue.spell.StillClarity.renew(player);
+        com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades.renew(player);
+        com.xxttcrystal.cube_tale_dimensional_rescue.spell.RelicSalvo.renew(player);
+    }
+
     private static void expire(ServerPlayer player) {
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(player)) return;
         var state = player.getData(STATE);
         long now = player.level().getGameTime();
         EnumMap<Weapon, Long> remaining = null;

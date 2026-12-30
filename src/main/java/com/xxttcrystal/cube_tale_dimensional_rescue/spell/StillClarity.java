@@ -85,6 +85,10 @@ public final class StillClarity extends Spell {
     private static boolean active(LivingEntity caster) {
         return caster instanceof ServerPlayer player && remaining(player) > 0 && player.hasEffect(EFFECT);
     }
+    public static void renew(ServerPlayer player) {
+        if (player.hasEffect(EFFECT)) player.setData(UNTIL, player.level().getGameTime() + DURATION);
+    }
+
     public static void cancel(ServerPlayer player) {
         player.removeEffect(EFFECT);
         if (player.hasData(UNTIL)) player.removeData(UNTIL);

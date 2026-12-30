@@ -67,9 +67,14 @@ final class StartupCosmos {
         try (var source = StartupCosmos.class.getResourceAsStream("/end_cosmos.fsh"); var label = StartupCosmos.class.getResourceAsStream("/boot-mark.png")) {
             if (source == null || label == null) throw new IllegalStateException("Missing boot artwork");
             int vertex = compile(GL_VERTEX_SHADER, "#version 150\nvoid main(){vec2 corner=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(corner*2.-1.,0.,1.);}");
-            int fragment = compile(GL_FRAGMENT_SHADER, new String(source.readAllBytes(), StandardCharsets.UTF_8));
-            program = glCreateProgram(); glAttachShader(program, vertex); glAttachShader(program, fragment); glLinkProgram(program);
-            glDeleteShader(vertex); glDeleteShader(fragment);
+            int fragment = 0;
+            try {
+                fragment = compile(GL_FRAGMENT_SHADER, new String(source.readAllBytes(), StandardCharsets.UTF_8));
+                program = glCreateProgram(); glAttachShader(program, vertex); glAttachShader(program, fragment); glLinkProgram(program);
+            } finally {
+                glDeleteShader(vertex);
+                if (fragment != 0) glDeleteShader(fragment);
+            }
             if (glGetProgrami(program, GL_LINK_STATUS)==GL_FALSE) throw new IllegalStateException(glGetProgramInfoLog(program));
             glUseProgram(program); glUniform1f(glGetUniformLocation(program,"NativeWindow"),1);
             glUniform1i(glGetUniformLocation(program,"Sampler0"),0);

@@ -74,7 +74,7 @@ final class BowReview {
             }
             case 66 -> shot.take(name + "-release");
             case 82 -> {
-                check.accept(!mc.player.isUsingItem() && mc.player.getMainHandItem().getDamageValue() == 1,
+                check.accept(!mc.player.isUsingItem() && mc.player.getMainHandItem().getDamageValue() == (bow == Items.BOW ? 1 : 0),
                         "shot and durability " + name);
                 shot.take(name + "-restored");
                 tick = 0;

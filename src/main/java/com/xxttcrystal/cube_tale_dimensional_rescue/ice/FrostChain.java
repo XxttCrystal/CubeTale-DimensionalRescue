@@ -168,6 +168,8 @@ public final class FrostChain extends IceSkills.Skill implements SpellIndicator.
     }
 
     private static boolean normalEnergy(ServerPlayer p) {
-        return Mana.isEnabled(p) && !BlackDragonBoss.isBlackDragon(p) && !p.getTags().contains("cube_tale_special_energy");
+        return Mana.isEnabled(p) && !BlackDragonBoss.isBlackDragon(p)
+                && !com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao.owner(p)
+                && !p.getTags().contains("cube_tale_special_energy");
     }
 }

@@ -135,12 +135,21 @@ public final class RelicSalvo extends Spell {
             owner.level().playSound(null,owner.blockPosition(),weapon == Weapon.SPEAR ? SoundEvents.TRIDENT_THROW.value() : SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,.9f,1.2f);
         }
     }
+    public static void renew(ServerPlayer owner) {
+        var state = owner.getExistingDataOrNull(ACTIVE);
+        if (state == null || state.guard == null) return;
+        state.nextCounter = 0;
+        state.until = owner.level().getGameTime() + 80;
+        owner.setData(BRACED_UNTIL, state.until);
+    }
+
     private static void tick(ServerPlayer owner) {
         var state = owner.getExistingDataOrNull(ACTIVE);
         if (state == null) return;
         if (!owner.isAlive() || owner.level()!=state.level || !StariverPassives.isStariver(owner)) { cancel(owner); return; }
         long now = owner.level().getGameTime();
         state.volleys.removeIf(volley -> volley.tick(owner,now));
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(owner)) return;
         if (state.guard != null && now >= state.until) { state.guard = null; owner.removeData(BRACED_UNTIL);owner.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SLOW); }
         if (state.guard == null && state.volleys.isEmpty()) owner.removeData(ACTIVE);
     }

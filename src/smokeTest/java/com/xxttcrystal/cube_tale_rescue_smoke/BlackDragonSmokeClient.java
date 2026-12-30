@@ -54,7 +54,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = CharacterSmokeFixtures.MOD_ID, value = Dist.CLIENT)
@@ -79,6 +79,7 @@ public final class BlackDragonSmokeClient {
     private UUID owner;
     private double bleedingTotal;
     private double armoredTotal;
+    private float bleedingBefore, armoredBefore;
     private int recordedPulses;
     private boolean matchingAttribution = true;
     private volatile int triggerTick = -1;
@@ -132,17 +133,30 @@ public final class BlackDragonSmokeClient {
     }
 
     @SubscribeEvent
-    public static void damage(LivingDamageEvent.Post event) {
+    public static void beforePulse(EntityTickEvent.Pre event) {
         var run = suite;
-        if (run == null || !BleedingEffect.isBleedingDamage(event.getSource())) return;
+        if (run == null) return;
+        if (event.getEntity() == run.bleedingTarget) run.bleedingBefore = run.bleedingTarget.getHealth();
+        if (event.getEntity() == run.armoredTarget) run.armoredBefore = run.armoredTarget.getHealth();
+    }
+
+    // The two initial hits and the refresh are outside the cows' own ticks.
+    @SubscribeEvent
+    public static void afterPulse(EntityTickEvent.Post event) {
+        var run = suite;
+        if (run == null) return;
         if (event.getEntity() == run.bleedingTarget) {
+            float loss = run.bleedingBefore - run.bleedingTarget.getHealth();
+            if (loss <= 0) return;
+            var source = run.bleedingTarget.getLastDamageSource();
             if (run.recordedPulses == 0) run.firstPulse = run.bleedingTarget.level().getGameTime();
             run.recordedPulses++;
-            run.bleedingTotal += event.getNewDamage();
-            run.matchingAttribution &= DamageClassification.branch(event.getSource()).equals(DamageBranches.TRUE.getKey())
-                    && run.owner.equals(OffensiveSnapshot.fromSource(event.getSource()).owner());
+            run.bleedingTotal += loss;
+            run.matchingAttribution &= source != null && source.is(ModDamageTypes.TRUE)
+                    && DamageClassification.branch(source).equals(DamageBranches.TRUE.getKey())
+                    && run.owner.equals(OffensiveSnapshot.fromSource(source).owner());
         } else if (event.getEntity() == run.armoredTarget) {
-            run.armoredTotal += event.getNewDamage();
+            run.armoredTotal += run.armoredBefore - run.armoredTarget.getHealth();
         }
     }
 
@@ -437,6 +451,10 @@ public final class BlackDragonSmokeClient {
         player.setHealth(5);
         player.setHealth(DRAGON_MAX_HEALTH);
         check("locked health resists healing and direct writes", player.getHealth() == DRAGON_HALF_HEALTH);
+        player.addEffect(new MobEffectInstance(ContentEffects.BLEEDING, 40));
+        for (int tick = 0; tick < 20; tick++) ContentEffects.BLEEDING.get().applyEffectTick(player, 0);
+        player.removeEffect(ContentEffects.BLEEDING);
+        check("locked health resists direct bleeding", player.getHealth() == DRAGON_HALF_HEALTH);
         player.invulnerableTime = 0;
         player.hurt(DamageHelper.source(player.level(), ModDamageTypes.TRUE), DRAGON_MAX_HEALTH);
         player.invulnerableTime = 0;
@@ -458,7 +476,7 @@ public final class BlackDragonSmokeClient {
             probe.setDeltaMovement(motion);
             probe.hurtMarked = false;
             float before = probe.getHealth();
-            probe.addEffect(new MobEffectInstance(ContentEffects.BLEEDING, 40));
+            BleedingEffect.apply(probe, player, OffensiveSnapshot.capture(player), 40);
             for (int tick = 0; tick < 20; tick++) ContentEffects.BLEEDING.get().applyEffectTick(probe, 0);
             check("Bleeding deals damage and preserves velocity " + motion,
                     probe.getHealth() == before - 1 && probe.getDeltaMovement().equals(motion) && !probe.hurtMarked);

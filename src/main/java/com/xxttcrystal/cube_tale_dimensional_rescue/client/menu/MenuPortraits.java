@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
-import java.io.IOException;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -41,10 +40,10 @@ public final class MenuPortraits {
     }
 
     @SubscribeEvent
-    public static void shaders(RegisterShadersEvent event) throws IOException {
+    public static void shaders(RegisterShadersEvent event) {
         for (var portrait : PLAYLIST) {
-            event.registerShader(new ShaderInstance(event.getResourceProvider(), portrait.program,
-                    DefaultVertexFormat.POSITION_TEX), loaded -> portrait.shader = loaded);
+            EndMargin.registerOptional(event, portrait.program, DefaultVertexFormat.POSITION_TEX,
+                    loaded -> portrait.shader = loaded);
         }
     }
 

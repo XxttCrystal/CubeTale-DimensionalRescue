@@ -25,11 +25,14 @@ public final class DimensionalRescue {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.Styx.register(bus, container);
             com.xxttcrystal.cube_tale_dimensional_rescue.client.menu.StartupSettings.register(container);
+            com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.client.LanmaoMusic.register(container);
         }
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.character.StariverCombat::melee);
         bus.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.character.DragonEntrancePayload::register);
         bus.addListener(com.xxttcrystal.cube_tale_dimensional_rescue.item.TransformerEdit::register);
+        com.xxttcrystal.cube_tale_dimensional_rescue.medical.Strategies.register(bus);
         Characters.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.ice.IceSkills.register(bus);
         BlackDragonSpells.register(bus);
@@ -37,10 +40,13 @@ public final class DimensionalRescue {
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.RelicSalvo.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.StillClarity.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.spell.StariverBlades.register(bus);
-        com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.register(bus);
         CharacterSelection.register(bus);
         StariverPassives.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.character.Ampoule.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.character.Bingtang.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.character.IcePassives.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao.register(bus);
         BlackDragonBoss.register(bus);
         container.registerConfig(ModConfig.Type.SERVER, MonsterVariantsConfig.SPEC);
         MonsterVariants.register();

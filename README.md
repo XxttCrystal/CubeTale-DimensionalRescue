@@ -10,10 +10,13 @@ Minecraft **1.21.1** · NeoForge **21.1.264** · Java **21**
 
 ## 从选角开始
 
-确认前可滚动查看角色简介、被动、职业技能、起始道具和属性。136、白魔、冰系角色与无忆战士各有五张技能卡，按实战栏位排序。将光标移到卡片上可查看技能详情。预览不会把固定技能写入已学法术列表。
+确认前可滚动查看角色简介、被动、职业技能、起始道具和属性。猫飞有七个职业技能，按形态切换。冰糖、懒猫、136、白魔、冰系角色与无忆战士各有五个职业技能。将光标移到卡片上可查看技能详情。预览不会把固定技能写入已学法术列表。
 
 | 角色 | 初次体验 |
 | --- | --- |
+| 冰糖 | 主手拿激素枪，按住左键治疗队友或攻击敌人，近战切换深海轮锯 |
+| 猫飞 | 主手持切换之剑右键，在薪烛的支援与塔尔·克罗的遗绪的火焰攻击之间切换 |
+| 懒猫 | 右键弹奏流风，潜行右键切换光暗，使用旋律施放五幕 |
 | [136](https://github.com/XxttCrystal/CubeTale/blob/main/docs/136.md) | 用第十格蓄力，手持「葬，尸山」突袭敌人，开门和牵引生物 |
 | 无忆战士·Stariver | 在三种武器间切换，沿「五星同契」解锁行迹 |
 | 🧊🧊🧊 | 用冰霜武器和「冰敕」组织战场 |
@@ -23,6 +26,8 @@ Minecraft **1.21.1** · NeoForge **21.1.264** · Java **21**
 选中 **136** 后，在背包合成区下方放入第三件物品，按 `0` 使用，按住可蓄力。初始魔力上限 100，巴别塔和遵循指令之意各消耗 136，需要提高上限。门扉缔造者和 Poltergeist 支持滚轮调距。按键可在游戏设置中修改。
 
 默认分号键打开「行迹之路」。所有角色共用余额，每个角色分别保存节点进度。黑龙 BOSS 由管理员强制设置，普通选角列表不提供该职业。
+
+在「选项 → 音乐和声音」中可开启「懒猫的乐曲」，默认关闭。该设置只影响自己的客户端。同维度有存活且未处于旁观模式的懒猫时播放主题曲。关闭后保留施法音效。
 
 ### 缺少图标时
 
@@ -40,7 +45,7 @@ Minecraft **1.21.1** · NeoForge **21.1.264** · Java **21**
 
 [地貌、入场与测试坐标](https://github.com/XxttCrystal/CubeTale/blob/main/docs/TRANSCENDENCE.md) · [世界生成](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/worldgen) · [入场动画](src/main/java/com/xxttcrystal/cube_tale_dimensional_rescue/client/menu/WorldFracture.java)
 
-在总仓 Core 目录执行 `./gradlew -PcubeTaleSuite :rescue:runSkySmokeClient` 运行可见专项测试。测试独立创建临时世界、采集截图并重开存档。
+在 Windows 上进入总仓 Core 目录，按[构建说明](https://github.com/XxttCrystal/CubeTale/blob/main/docs/BUILD.md)使用 `python scripts/run_smoke.py :rescue:runSkySmokeClient -PcubeTaleSuite` 运行后台专项测试。测试独立创建临时世界、采集截图并重开存档。
 
 ## 源码导览
 
@@ -59,6 +64,10 @@ cd CubeTale/Core
 Windows PowerShell 中将 `./gradlew` 换成 `.\gradlew.bat`。在同一目录运行 `./gradlew -PcubeTaleSuite exportPlayableMods` 可导出包含联动的 12 个 JAR。运行 `exportMinimumMods` 可另取最低配置。
 
 主包为 `DimensionalRescue/build/libs/cube_tale_dimensional_rescue-0.1.0.jar`。同目录的 `-early-window.jar` 用于客户端冷启动画面。两者用途不同。开发客户端可运行 `./gradlew -PcubeTaleSuite :rescue:runClient`。
+
+## 素材署名
+
+[角色素材说明](src/main/resources/assets/cube_tale_dimensional_rescue/credits.txt)列出冰糖的武器、图标、音效以及懒猫的流风和主题曲。相关第三方素材保留原有权利，不适用源码的 MIT 许可。
 
 ## 首次启动与恢复
 

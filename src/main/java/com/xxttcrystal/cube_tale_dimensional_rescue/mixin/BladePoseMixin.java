@@ -3,6 +3,7 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.mixin;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.BladeScene;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.ice.IceScenes;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.DragonPose;
+import com.xxttcrystal.cube_tale_dimensional_rescue.client.bingtang.MedicalRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -27,13 +28,15 @@ abstract class BladePoseMixin {
         boolean ice = IceScenes.posing(entity);
         boolean dragon = DragonPose.active(entity);
         boolean blades=BladeScene.posing(entity);
-        if (!dragon && !ice && !blades && !DragonPose.drawing(entity)) return;
+        boolean medic = MedicalRenderer.held(entity);
+        if (!medic && !dragon && !ice && !blades && !DragonPose.drawing(entity)) return;
         var parts = rescue$parts();
         rescue$saved = new PartPose[parts.length];
         for (int i = 0; i < parts.length; i++) rescue$saved[i] = parts[i].storePose();
         if (dragon) DragonPose.pose((HumanoidModel<?>)(Object)this, entity, age - entity.tickCount);
         else if (ice) IceScenes.pose((HumanoidModel<?>)(Object)this, entity, age - entity.tickCount);
         else if (blades) BladeScene.pose((HumanoidModel<?>)(Object)this, entity, age - entity.tickCount);
+        else if (medic) MedicalRenderer.pose((HumanoidModel<?>)(Object)this, entity, age - entity.tickCount);
         else DragonPose.pose((HumanoidModel<?>)(Object)this, entity, age - entity.tickCount);
     }
 }

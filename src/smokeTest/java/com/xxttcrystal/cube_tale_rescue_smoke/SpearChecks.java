@@ -32,7 +32,7 @@ final class SpearChecks {
         check.accept("wall truncates spear reach",!Spears.targets(player).contains(front));level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
         float health=front.getHealth(); int used=weapon.getDamageValue();
         check.accept("single jab hits both; immediate jab rejected",Spears.jab(player) && front.getHealth()<health && rear.getHealth()<health && !Spears.jab(player));
-        check.accept("one durability per landed jab target",weapon.getDamageValue()==used+2);
+        check.accept("Storm Spear ignores jab wear",!weapon.isDamageableItem() && weapon.getDamageValue()==used);
         front.setHealth(health);front.invulnerableTime=0;front.setDeltaMovement(Vec3.ZERO);rear.discard();close.discard();
         var horse=EntityType.HORSE.create(level);horse.setNoAi(true);horse.moveTo(front.position().add(1.5,0,0));level.addFreshEntity(horse);front.startRiding(horse,true);front.setPos(.5,-60,3);
         player.setKnownMovement(new Vec3(0,0,.6)); spear.onUseTick(level,player,weapon,72000-11);

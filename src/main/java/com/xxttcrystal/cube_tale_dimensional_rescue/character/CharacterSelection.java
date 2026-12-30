@@ -9,10 +9,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterDefinition;
-import com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterEligibility;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TraceService;
+import com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao;
+import com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36;
+import com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.LanmaoSkills;
 import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers;
 import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributesLoadedEvent;
 import com.xxttcrystal.cube_tale_magic_lib.api.player.PlayerGameplayPayloadEvent;
@@ -95,6 +97,15 @@ public final class CharacterSelection {
         for (var skill : One36.ORDER)
             com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
                     One36::owner, player -> state(player).revision());
+        for (var skill : LanmaoSkills.ORDER)
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    Lanmao::owner, player -> state(player).revision());
+        for (var skill : MaofeiSkills.ORDER)
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    player -> MaofeiSkills.allowed(player, skill.get()), player -> state(player).revision());
+        for (var skill : com.xxttcrystal.cube_tale_dimensional_rescue.medical.Strategies.ORDER)
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    com.xxttcrystal.cube_tale_dimensional_rescue.medical.Strategies::owner, player -> state(player).revision());
         for (var skill : com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage.ORDER)
             com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
                     com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage::owner, player -> state(player).revision());
@@ -175,6 +186,12 @@ public final class CharacterSelection {
         State before = state(player);
         player.setData(STATE, new State(Optional.of(id), true, false));
         PlayerAttributeModifiers.apply(player, MODIFIERS, choice.initialAttributes());
+        if (Characters.MAOFEI.equals(id)) Maofei.enter(player);
+        if (Characters.LANMAO.equals(id)) {
+            var harp = com.xxttcrystal.cube_tale_dimensional_rescue.item.RescueItems.LIUFENG;
+            if (!player.getInventory().contains(stack -> stack.is(harp.get()))) grantStacks(player, List.of(harp.toStack()));
+            Lanmao.enter(player);
+        }
         if (Characters.ICE.equals(id)) IceCounters.refresh(player);
         if (Characters.STARIVER.equals(id)) StariverPassives.enter(player, !before.initialized());
         if (BlackDragonBoss.ID.equals(id)) {
@@ -187,7 +204,9 @@ public final class CharacterSelection {
                 grantBlackDragonLoadout(player, choice);
             }
         } else if (!before.initialized() && !Characters.EMPTY.equals(id)) {
-            if (!Characters.STARIVER.equals(id)) grantItems(player, choice);
+            if (Characters.BINGTANG.equals(id)) Ampoule.issueMissing(player);
+            else if (!Characters.STARIVER.equals(id) && !Characters.MAOFEI.equals(id)
+                    && !Characters.LANMAO.equals(id)) grantItems(player, choice);
             for (CharacterDefinition.StartingSpell spell : choice.startingSpells()) {
                 try {
                     SpellKnowledge.learn(player, spell.id(), spell.level(), SpellKnowledge.LearnSource.CHARACTER);
@@ -196,7 +215,7 @@ public final class CharacterSelection {
                 }
             }
             player.setHealth(player.getMaxHealth());
-            Mana.set(player, Mana.max(player));
+            if (!Characters.LANMAO.equals(id)) Mana.set(player, Mana.max(player));
         }
     }
 
@@ -257,8 +276,12 @@ public final class CharacterSelection {
     }
 
     private static void grantItems(ServerPlayer player, CharacterDefinition character) {
+        grantStacks(player, character.startingItems());
+    }
+
+    static void grantStacks(ServerPlayer player, java.util.List<ItemStack> items) {
         var inventory = new PlayerMainInvWrapper(player.getInventory());
-        for (var item : character.startingItems()) {
+        for (var item : items) {
             var remainder = ItemHandlerHelper.insertItemStacked(inventory, item, false);
             if (remainder.isEmpty()) continue;
             var remaining = new ItemEntity(player.level(), player.getX(), player.getY() + 0.25, player.getZ(), remainder);
@@ -311,6 +334,7 @@ public final class CharacterSelection {
     }
 
     private static void restoreAttributes(PlayerAttributesLoadedEvent event) {
+        if (Maofei.owner(event.source())) Maofei.lockPowers(event.player());
         Characters.selected(event.source()).ifPresent(character ->
                 PlayerAttributeModifiers.apply(event.player(), MODIFIERS, character.initialAttributes()));
     }
@@ -323,7 +347,10 @@ public final class CharacterSelection {
             if (character != null) PlayerAttributeModifiers.apply(player, MODIFIERS, character.initialAttributes());
             else if (login) player.sendSystemMessage(message("missing", selected.get().toString()));
             IceCounters.refresh(player);
+            if (Characters.MAOFEI.equals(selected.get())) Maofei.restore(player);
+            if (Characters.LANMAO.equals(selected.get())) Lanmao.restore(player);
             if (Characters.STARIVER.equals(selected.get())) StariverPassives.restore(player);
+            if (login && Characters.BINGTANG.equals(selected.get())) Ampoule.migrate(player);
             player.removeData(GATE);
             sendFinished(player);
         } else if (!state(player).dismissed()) {
@@ -383,13 +410,16 @@ public final class CharacterSelection {
     }
 
     private static void clearCharacter(ServerPlayer player, boolean reset, boolean dismiss) {
+        com.xxttcrystal.cube_tale_dimensional_rescue.medical.Strategies.leave(player);
         com.xxttcrystal.cube_tale_dimensional_rescue.ice.IceSkills.leave(player);
         TraceService.clearActive(player);
         State previous = state(player);
         if (previous.id().filter(BlackDragonBoss.ID::equals).isPresent()) BlackDragonBoss.leave(player);
         if (previous.id().filter(Characters.ICE::equals).isPresent()) IcePassives.leave(player);
         if (previous.id().filter(Characters.WHITE_MAGE::equals).isPresent()) com.xxttcrystal.cube_tale_dimensional_rescue.white.WhiteMage.leave(player);
+        if (Maofei.owner(player)) Maofei.leave(player);
         if (One36.owner(player)) One36.leave(player);
+        if (Lanmao.owner(player)) Lanmao.leave(player);
         if (previous.id().filter(Characters.STARIVER::equals).isPresent()) StariverPassives.leave(player);
         Characters.selected(player).ifPresent(definition -> PlayerAttributeModifiers.remove(player, MODIFIERS,
                 definition.initialAttributes()));
@@ -413,7 +443,7 @@ public final class CharacterSelection {
     private static int setCharacter(ServerPlayer player, ResourceLocation id, boolean force, boolean transformer)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var definition = Characters.REGISTRY.get(id);
-        if (definition == null || !PlayerAttributeModifiers.supports(player, definition.initialAttributes())
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.busy(player) || definition == null || !PlayerAttributeModifiers.supports(player, definition.initialAttributes())
                 || !force && !available(player).contains(id)) {
             throw new SimpleCommandExceptionType(message("invalid", id.toString())).create();
         }
@@ -432,6 +462,7 @@ public final class CharacterSelection {
     }
 
     private static int resetGui(ServerPlayer player, boolean reset) {
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.busy(player)) return 0;
         if (!supportsSelection(player)) return 0;
         clearCharacter(player, reset, false);
         refresh(player, true);
@@ -475,6 +506,8 @@ public final class CharacterSelection {
                     return 1;
                 })));
         event.getDispatcher().register(Commands.literal("dimensionalrescue").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("newbattle").then(Commands.argument("player", EntityArgument.player())
+                        .executes(ctx -> com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.nextBattle(EntityArgument.getPlayer(ctx,"player")))))
                 .then(Commands.literal("character")
                         .then(Commands.literal("get").then(Commands.argument("player", EntityArgument.player()).executes(context -> {
                             ServerPlayer player = EntityArgument.getPlayer(context, "player");

@@ -58,7 +58,7 @@ final class BowRig {
 
     record Arm(Vector3f shoulder,Vector3f rotation,float pivot,float bend) {}
 
-    private static Arm arm(Vector3f shoulder,Vector3f contact,Vector3f pole,float length,
+    static Arm arm(Vector3f shoulder,Vector3f contact,Vector3f pole,float length,
                            float yaw,float drop) {
         Vector3f aim=contact.sub(shoulder);
         float span=aim.length();

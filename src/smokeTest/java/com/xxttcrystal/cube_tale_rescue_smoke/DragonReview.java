@@ -130,7 +130,7 @@ final class DragonReview {
             case 93 -> {
                 mc.options.hideGui = false;
                 mc.setCameraEntity(mc.player);
-                check.accept(mc.player.getMainHandItem().getDamageValue()==1,"ordinary shot");
+                check.accept(mc.player.getMainHandItem().getDamageValue()==0 && !mc.player.getMainHandItem().isDamageableItem(),"ordinary shot without wear");
                 server.accept(p -> {
                     reset(p);
                     p.serverLevel().setDayTime(12200);

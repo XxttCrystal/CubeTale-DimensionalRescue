@@ -1,4 +1,40 @@
 {
+  "bingtang.saw": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.saw",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/saw"]
+  },
+  "bingtang.saw_switch": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.saw_switch",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/saw_switch"]
+  },
+  "bingtang.injector_shot": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.injector_shot",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/injector_shot"]
+  },
+  "bingtang.aid": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.aid",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/aid"]
+  },
+  "bingtang.support": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.support",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/support"]
+  },
+  "bingtang.denial": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.denial",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/denial"]
+  },
+  "bingtang.defibrillator": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.defibrillator",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/defibrillator"]
+  },
+  "bingtang.rebirth": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.rebirth",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/rebirth"]
+  },
+  "bingtang.rebirth_return": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.bingtang.rebirth_return",
+    "sounds": ["cube_tale_dimensional_rescue:bingtang/rebirth_return"]
+  },
   "rending_frost": {
     "subtitle": "subtitles.cube_tale_dimensional_rescue.rending_frost",
     "sounds": ["cube_tale_dimensional_rescue:ice/rending_frost"]
@@ -6,5 +42,67 @@
   "roll_dodge": {
     "subtitle": "subtitles.cube_tale_dimensional_rescue.roll_dodge",
     "sounds": ["cube_tale_dimensional_rescue:roll_dodge"]
+  },
+  "lanmao.light": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.light",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/light"
+    ]
+  },
+  "lanmao.dark": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.dark",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/dark"
+    ]
+  },
+  "lanmao.ascend": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.ascend",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/ascend"
+    ]
+  },
+  "lanmao.descend": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.descend",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/descend"
+    ]
+  },
+  "lanmao.fan": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.fan",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/fan"
+    ]
+  },
+  "lanmao.chord": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.chord",
+    "sounds": [
+      "cube_tale_dimensional_rescue:lanmao/chord"
+    ]
+  },
+  "lanmao.ladys_game": {
+    "sounds": [
+      {
+        "name": "cube_tale_dimensional_rescue:lanmao/ladys_game",
+        "stream": true
+      }
+    ]
+  },
+  "lanmao.finale": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.finale",
+    "sounds": [
+      {
+        "name": "cube_tale_dimensional_rescue:lanmao/finale",
+        "stream": true
+      }
+    ]
+  },
+  "lanmao.cadenza": {
+    "subtitle": "subtitles.cube_tale_dimensional_rescue.lanmao.cadenza",
+    "sounds": [
+      {
+        "name": "cube_tale_dimensional_rescue:lanmao/cadenza",
+        "stream": true
+      }
+    ]
   }
 }

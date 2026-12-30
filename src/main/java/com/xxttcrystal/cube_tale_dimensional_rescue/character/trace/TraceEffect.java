@@ -14,6 +14,14 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /** Named, approved effects. Data packs arrange them without supplying arbitrary attribute operations. */
 public enum TraceEffect implements StringRepresentable {
+    LIGHT(() -> ModAttributes.get("light_power"), .08),
+    SPELL(() -> ModAttributes.get("spell_power"), .05),
+    SPELL_MASTERY(() -> ModAttributes.get("spell_power"), .10),
+    VITALITY(() -> Attributes.MAX_HEALTH, .15),
+    SPEED(() -> Attributes.MOVEMENT_SPEED, .10),
+    HEALING(() -> ModAttributes.get("healing_efficiency"), .05),
+    MANA(() -> ModAttributes.get("max_mana"), 75),
+    BALLISTICS(() -> ModAttributes.get("projectile_damage_bonus"), .20),
     LIGHTNING(() -> ModAttributes.get("lightning_power"), .08),
     WIND(() -> ModAttributes.get("wind_power"), .08),
     EARTH(() -> ModAttributes.get("earth_power"), .08),
@@ -26,7 +34,18 @@ public enum TraceEffect implements StringRepresentable {
     VELOCITY(() -> ModAttributes.get("projectile_velocity_multiplier"), .10),
     PRECISION(() -> ModAttributes.get("crit_chance"), .06),
     FOCUS(() -> ModAttributes.get("crit_chance"), .25),
-    PIERCE(() -> ModAttributes.get("armor_penetration"), 4);
+    PIERCE(() -> ModAttributes.get("armor_penetration"), 4),
+    FIRE(() -> ModAttributes.get("fire_power"), .08),
+    SPELL_GAIN(() -> ModAttributes.get("spell_power"), .05),
+    LIGHT_GAIN(() -> ModAttributes.get("light_power"), .10),
+    DARK_GAIN(() -> ModAttributes.get("dark_power"), .10),
+    SPELL_CODA(() -> ModAttributes.get("spell_power"), .25),
+    HEALTH(() -> Attributes.MAX_HEALTH, .05),
+    HEALTH_MASTERY(() -> Attributes.MAX_HEALTH, .10),
+    CRITICAL(() -> ModAttributes.get("crit_chance"), .05),
+    CRITICAL_MASTERY(() -> ModAttributes.get("crit_chance"), .10),
+    HEALING_MASTERY(() -> ModAttributes.get("healing_efficiency"), .10),
+    RESISTANCE_MASTERY(() -> ModAttributes.get("effect_resistance"), .30);
 
     private final Supplier<Holder<Attribute>> attribute;
     private final double amount;
@@ -40,7 +59,9 @@ public enum TraceEffect implements StringRepresentable {
 
     List<PlayerAttributeModifiers.Entry> entries() {
         Operation operation = switch (this) {
-            case COUNT, PROJECTILE, VELOCITY, PRECISION, FOCUS, PIERCE -> Operation.ADD_VALUE;
+            case HEALING, MANA, BALLISTICS, COUNT, PROJECTILE, VELOCITY, PRECISION, FOCUS, PIERCE,
+                    FIRE, SPELL_GAIN, LIGHT_GAIN, DARK_GAIN, SPELL_CODA, CRITICAL, CRITICAL_MASTERY,
+                    HEALING_MASTERY, RESISTANCE_MASTERY -> Operation.ADD_VALUE;
             default -> Operation.ADD_MULTIPLIED_BASE;
         };
         return List.of(new PlayerAttributeModifiers.Entry(attribute.get(), amount, operation));

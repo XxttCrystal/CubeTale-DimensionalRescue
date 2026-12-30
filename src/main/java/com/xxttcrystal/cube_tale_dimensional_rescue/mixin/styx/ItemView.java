@@ -15,6 +15,7 @@ import com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.Styx;
 abstract class ItemView {
     @Inject(method="renderStatic(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;III)V",at=@At("HEAD"),cancellable=true)
     private void styx$hand(LivingEntity entity, ItemStack item, ItemDisplayContext view, boolean left, PoseStack stack, MultiBufferSource buffers, Level level, int light, int overlay, int seed, CallbackInfo ci) {
+        if(com.xxttcrystal.cube_tale_dimensional_rescue.client.bingtang.MedicalRenderer.third(entity,item,view,left,stack,buffers,light)) { ci.cancel(); return; }
         if(Styx.renderHand(entity,item,view,left,stack,buffers,light))ci.cancel();
     }
 }

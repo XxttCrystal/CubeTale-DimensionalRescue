@@ -51,6 +51,15 @@ public final class IcePacts {
         });
     }
 
+    /** Reset only the partner's strike timers. The pact still belongs to both players. */
+    public static void refreshStrikes(ServerPlayer player) {
+        var link = player.getExistingDataOrNull(LINK);
+        if (link != null && player.getUUID().equals(link.partner)) {
+            link.recoveryReady = 0;
+            link.healReady = 0;
+        }
+    }
+
     static boolean free(ServerPlayer p) {
         return !p.hasData(LINK) && !p.hasEffect(IceEffects.EDGE) && !p.hasEffect(IceEffects.PACT);
     }

@@ -289,8 +289,12 @@ final class CharacterSelectionScreen extends Screen {
 
     private static final Map<ResourceLocation, Dossier> DOSSIERS = Map.of(
             Characters.ONE36, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.ORDER, "tenth_slot"),
+            Characters.LANMAO, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.LanmaoSkills.ORDER,
+                    "melody", "resonance", "duality"),
             Characters.WHITE_MAGE, Dossier.of(WhiteMage.ORDER, "last_stand", "afterimage", "analysis"),
             Characters.ICE, Dossier.of(IceSkills.ORDER, "frost_edge", "frost_ward", "ice_immunity"),
+            Characters.MAOFEI, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.character.MaofeiSkills.ORDER, "switch", "rescue", "ward", "melee", "aura", "renewal", "fervor", "legacy"),
+            Characters.BINGTANG, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.medical.Strategies.ORDER, "defibrillator", "intervention", "prevention", "ampoule"),
             Characters.STARIVER, Dossier.of(StariverPassives.skills(), "rotation", "guard", "stances", "melee"));
 
     private String spellHeading() { return DOSSIERS.containsKey(selected) ? "skills" : "spells"; }
@@ -306,6 +310,19 @@ final class CharacterSelectionScreen extends Screen {
         String folder = Characters.WHITE_MAGE.equals(selected) ? "white_mage" : "passive";
         for (String passive : dossier.passives()) {
             var icon = DimensionalRescue.id("textures/gui/" + folder + "/" + passive + ".png");
+            if (Characters.MAOFEI.equals(selected)) {
+                String item = switch (passive) {
+                    case "switch" -> "iron_sword";
+                    case "rescue" -> "totem_of_undying";
+                    case "ward" -> "golden_apple";
+                    case "melee" -> "blaze_rod";
+                    case "aura" -> "glowstone_dust";
+                    case "renewal" -> "glistering_melon_slice";
+                    case "fervor" -> "blaze_powder";
+                    default -> "fire_charge";
+                };
+                icon = ResourceLocation.withDefaultNamespace("textures/item/" + item + ".png");
+            }
             boolean present = minecraft.getResourceManager().getResource(icon).isPresent();
             if (present) {
                 RenderSystem.enableBlend();

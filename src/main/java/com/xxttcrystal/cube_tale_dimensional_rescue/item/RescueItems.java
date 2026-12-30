@@ -2,6 +2,8 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.item;
 
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.BlackDragonBoss;
+import com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei;
+import net.minecraft.world.level.Level;
 import com.xxttcrystal.cube_tale_magic_lib.registry.ModAttributes;
 import java.util.EnumMap;
 import java.util.List;
@@ -42,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Dragon God Sword and Dragon God Armor set for Dimensional Rescue.
  * <ul>
- *   <li>Sword: Netherite Sword stats (Tier NETHERITE, +3 base bonus -> 8 attack damage, -2.4 attack speed, 2031 durability, fire-resistant).</li>
+ *   <li>Sword: Netherite Sword stats (Tier NETHERITE, +3 base bonus -> 8 attack damage, -2.4 attack speed, unbreakable, fire-resistant).</li>
  *   <li>Armor: Netherite Armor base stats (defense 3/8/6/3, toughness +3, knockback resistance +0.1, multiplier 37, fire-resistant)
  *       plus +3% Dark Element Resistance (ADD_VALUE 0.03) and +5% Armor Toughness (ADD_MULTIPLIED_BASE 0.05) per piece.</li>
  * </ul>
@@ -52,9 +54,39 @@ public final class RescueItems {
             DeferredRegister.create(Registries.ARMOR_MATERIAL, DimensionalRescue.MOD_ID);
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(DimensionalRescue.MOD_ID);
+    public static final DeferredItem<Item> HORMONE_INJECTOR = ITEMS.register("hormone_injector",
+            () -> new Item(weaponProperties().stacksTo(1).rarity(Rarity.EPIC)) {
+                @Override public boolean canAttackBlock(net.minecraft.world.level.block.state.BlockState state,
+                        net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Player player) { return false; }
+                @Override public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) { return true; }
+                @Override public boolean supportsEnchantment(ItemStack stack,
+                        Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment) { return false; }
+            });
+    public static final DeferredItem<SwordItem> ABYSSAL_CIRCULAR_SAW = ITEMS.register("abyssal_circular_saw",
+            () -> new SwordItem(Tiers.IRON, weapon(8, 1.2, Attributes.ENTITY_INTERACTION_RANGE, .5,
+                    AttributeModifier.Operation.ADD_VALUE).rarity(Rarity.EPIC)));
     public static final DeferredItem<EmpressBow> EMPRESS_STYX = ITEMS.register("empress_styx", EmpressBow::new);
+    public static final DeferredItem<Item> LIUFENG = ITEMS.register("liufeng",
+            () -> new com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Liufeng());
+    public static final DeferredItem<SwordItem> MAOFEI_BLADE = ITEMS.register("maofei_blade",
+            () -> new SwordItem(Tiers.IRON, weaponProperties()
+                    .attributes(SwordItem.createAttributes(Tiers.IRON, 4, -2.4F))) {
+                @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player,
+                        net.minecraft.world.InteractionHand hand) {
+                    var stack = player.getItemInHand(hand);
+                    if (hand != net.minecraft.world.InteractionHand.MAIN_HAND || !Maofei.owner(player))
+                        return net.minecraft.world.InteractionResultHolder.pass(stack);
+                    if (player instanceof net.minecraft.server.level.ServerPlayer p && !Maofei.toggle(p))
+                        return net.minecraft.world.InteractionResultHolder.fail(stack);
+                    return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+                }
+
+                @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable("item.cube_tale_dimensional_rescue.maofei_blade.use").withStyle(ChatFormatting.GOLD));
+                }
+            });
     public static final DeferredItem<SwordItem> FANG_KNIFE = ITEMS.register("fang_knife",
-            () -> new SwordItem(Tiers.IRON, new Item.Properties()
+            () -> new SwordItem(Tiers.IRON, weaponProperties()
                     .attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4F))));
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DimensionalRescue.MOD_ID);
@@ -82,7 +114,7 @@ public final class RescueItems {
             ));
 
     public static final DeferredItem<SwordItem> DRAGON_GOD_SWORD = ITEMS.register("dragon_god_sword",
-            () -> new SwordItem(Tiers.NETHERITE, new Item.Properties()
+            () -> new SwordItem(Tiers.NETHERITE, weaponProperties()
                     .fireResistant()
                     .rarity(Rarity.EPIC)
                     .attributes(SwordItem.createAttributes(Tiers.NETHERITE, 3, -2.4F))));
@@ -97,13 +129,18 @@ public final class RescueItems {
     public static final DeferredItem<AxeItem> EARTH_AXE = ITEMS.register("earth_axe", () ->
             new AxeItem(Tiers.IRON, weapon(9, 1.1, null, 0, AttributeModifier.Operation.ADD_VALUE)));
 
+    static Item.Properties weaponProperties() {
+        return new Item.Properties().component(net.minecraft.core.component.DataComponents.UNBREAKABLE,
+                new net.minecraft.world.item.component.Unbreakable(true));
+    }
+
     private static Item.Properties weapon(double damage, double speed, @Nullable Holder<net.minecraft.world.entity.ai.attributes.Attribute> bonus,
                                           double amount, AttributeModifier.Operation operation) {
         var stats = ItemAttributeModifiers.builder();
         stats.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, damage - 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
         stats.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, speed - 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
-        if (bonus != null) stats.add(bonus, new AttributeModifier(DimensionalRescue.id("stariver_weapon_bonus"), amount, operation), EquipmentSlotGroup.MAINHAND);
-        return new Item.Properties().durability(Tiers.IRON.getUses()).attributes(stats.build());
+        if (bonus != null) stats.add(bonus, new AttributeModifier(DimensionalRescue.id(bonus == Attributes.ENTITY_INTERACTION_RANGE ? "saw_reach" : "stariver_weapon_bonus"), amount, operation), EquipmentSlotGroup.MAINHAND);
+        return weaponProperties().durability(Tiers.IRON.getUses()).attributes(stats.build());
     }
 
     public static final DeferredItem<SwordItem> SILVER_ASH = ITEMS.register("silver_ash", () ->
@@ -141,15 +178,19 @@ public final class RescueItems {
                     .title(Component.translatable("itemGroup.cube_tale_dimensional_rescue.dimensional_rescue"))
                     .icon(() -> new ItemStack(DRAGON_GOD_SWORD.get()))
                     .displayItems((parameters, output) -> {
+                        output.accept(HORMONE_INJECTOR.get());
+                        output.accept(ABYSSAL_CIRCULAR_SAW.get());
                         output.accept(STORM_SPEAR.get());
                         output.accept(GALE_SWORD.get());
-                        output.accept(BURIAL.get());
                         output.accept(EARTH_AXE.get());
                         output.accept(SILVER_ASH.get());
                         output.accept(FROST_TOTEM.get());
                         output.accept(DRAGON_GOD_SWORD.get());
                         output.accept(EMPRESS_STYX.get());
                         output.accept(FANG_KNIFE.get());
+                        output.accept(MAOFEI_BLADE.get());
+                        output.accept(LIUFENG.get());
+                        output.accept(BURIAL.get());
                         output.accept(DRAGON_GOD_HELMET.get());
                         output.accept(DRAGON_GOD_CHESTPLATE.get());
                         output.accept(DRAGON_GOD_LEGGINGS.get());

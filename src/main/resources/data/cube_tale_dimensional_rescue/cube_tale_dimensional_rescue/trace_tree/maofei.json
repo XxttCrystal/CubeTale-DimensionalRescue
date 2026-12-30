@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {"id": "spark", "x": 0, "y": 42, "effect": "fire", "parents": []},
+    {"id": "wax", "x": -15, "y": 38, "effect": "health", "parents": ["spark"]},
+    {"id": "glow", "x": -27, "y": 26, "effect": "spell_gain", "parents": ["wax"]},
+    {"id": "lantern", "x": -31, "y": 9, "effect": "health", "parents": ["glow"]},
+    {"id": "breath", "x": -27, "y": -8, "effect": "count", "parents": ["lantern"]},
+    {"id": "flare", "x": -16, "y": -22, "effect": "healing_mastery", "parents": ["breath"], "major": true},
+    {"id": "shelter", "x": -17, "y": 1, "effect": "mana", "parents": ["flare"]},
+    {"id": "ascent", "x": -4, "y": -20, "effect": "fire", "parents": ["shelter"]},
+    {"id": "coal", "x": 15, "y": 38, "effect": "attack", "parents": ["spark"]},
+    {"id": "cinder", "x": 27, "y": 26, "effect": "critical", "parents": ["coal"]},
+    {"id": "blaze", "x": 31, "y": 9, "effect": "attack", "parents": ["cinder"]},
+    {"id": "flash", "x": 26, "y": -9, "effect": "critical", "parents": ["blaze"]},
+    {"id": "torch", "x": 16, "y": -23, "effect": "attack", "parents": ["flash"]},
+    {"id": "comet", "x": 6, "y": -36, "effect": "critical", "parents": ["torch"]},
+    {"id": "crown", "x": -11, "y": -46, "effect": "critical_mastery", "parents": ["comet", "ascent"], "major": true},
+    {"id": "core", "x": -10, "y": 24, "effect": "health", "parents": ["spark"]},
+    {"id": "heart", "x": 12, "y": 19, "effect": "spell_gain", "parents": ["spark"]},
+    {"id": "fusion", "x": -7, "y": 10, "effect": "fire", "parents": ["core"]},
+    {"id": "ward", "x": 12, "y": 6, "effect": "resistance_mastery", "parents": ["heart"], "major": true},
+    {"id": "soul", "x": 5, "y": -5, "effect": "health_mastery", "parents": ["fusion", "heart"], "major": true}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/blaze_powder",
+      "sprite": "cube_tale_dimensional_rescue:candlelight"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/glowstone_dust",
+      "sprite": "cube_tale_dimensional_rescue:invigorated"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/fire_charge",
+      "sprite": "cube_tale_dimensional_rescue:legacy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/magma_cream",
+      "sprite": "cube_tale_dimensional_rescue:return_to_ash"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:item/totem_of_undying",
+      "sprite": "cube_tale_dimensional_rescue:lantern_resistance"
+    }
+  ]
+}

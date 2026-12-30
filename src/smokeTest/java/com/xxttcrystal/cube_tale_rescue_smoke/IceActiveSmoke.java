@@ -40,6 +40,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -557,8 +558,13 @@ final class IceActiveSmoke {
                 check(IcePassives.layers(p) == 0 && !p.hasEffect(Invulnerability.EFFECT),"totem trial has no earlier protection");
                 p.invulnerableTime = 0;
                 p.hurt(p.damageSources().mobAttack(primary),100);
-                check(p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)
-                        && p.getInventory().countItem(RescueItems.FROST_TOTEM.get()) == 0, "inventory frost totem before vanilla");
+                check(p.getOffhandItem().isEmpty() && p.getInventory().countItem(RescueItems.FROST_TOTEM.get()) == 1,
+                        "vanilla totem before inventory frost totem");
+                p.removeEffect(MobEffects.ABSORPTION);
+                p.removeEffect(MobEffects.REGENERATION);
+                p.invulnerableTime = 0;
+                p.hurt(p.damageSources().mobAttack(primary), 100);
+                check(p.getInventory().countItem(RescueItems.FROST_TOTEM.get()) == 0, "inventory frost totem after vanilla");
                 close(p.getHealth(),7,"35% survival");
                 close(p.getAbsorptionAmount(),12,"12 absorption");
                 close(p.getEffect(ColdEffects.FROZEN).getDuration(),60,"self freeze bypass");

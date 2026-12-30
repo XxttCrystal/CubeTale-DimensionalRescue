@@ -82,6 +82,11 @@ public final class IcePassives {
         });
         NeoForge.EVENT_BUS.addListener((MobEffectEvent.Added event) -> {
             var instance = event.getEffectInstance();
+            if (instance.getEffect().is(IceEffects.SHIELD) && event.getEntity() instanceof ServerPlayer player) {
+                var root = player.getPersistentData();
+                if (!root.contains(Player.PERSISTED_NBT_TAG)) root.put(Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
+                root.getCompound(Player.PERSISTED_NBT_TAG).putBoolean(RECEIVED, true);
+            }
             if (instance.getEffect().is(IceEffects.SHIELD) && event.getEntity() instanceof Player p
                     && instance.getAmplifier() >= limit(p))
                 ((MobEffectDurationAccess)(Object)instance).cubeMagic$setAmplifier(limit(p)-1);
@@ -144,6 +149,18 @@ public final class IcePassives {
     public static int layers(Player p) {
         var shield = p.getEffect(IceEffects.SHIELD);
         return shield == null ? 0 : Math.min(limit(p), shield.getAmplifier()+1);
+    }
+
+    private static final String RECEIVED = "cube_tale_dimensional_rescue.shield_history";
+
+    public static boolean shieldEligible(ServerPlayer p) {
+        return owner(p) || layers(p)>0 || p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean(RECEIVED);
+    }
+
+    public static void refill(ServerPlayer p) {
+        if (!shieldEligible(p)) return;
+        for (int i=0; i<limit(p) && layers(p)<limit(p); i++) grantShield(p);
+        p.getPersistentData().putInt(TIMER,0);
     }
 
     public static void grantShield(ServerPlayer p) {

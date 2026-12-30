@@ -1,5 +1,8 @@
 package com.xxttcrystal.cube_tale_rescue_smoke;
 
+import com.xxttcrystal.cube_tale_dimensional_rescue.client.trace.TraceClient;
+import com.xxttcrystal.cube_tale_dimensional_rescue.client.trace.TraceScreen;
+import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TracePackets;
 import com.google.gson.GsonBuilder;
 import com.mojang.logging.LogUtils;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
@@ -49,8 +52,23 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Fresh local world, native render target snapshots and server-side gameplay assertions. */
 @EventBusSubscriber(modid = CharacterSmokeFixtures.MOD_ID, value = Dist.CLIENT)
 public final class WhiteSmokeClient {
+    private static final boolean LANMAO = Boolean.getBoolean("cubetale.lanmaoReview");
     private static final boolean ONE36 = Boolean.getBoolean("cubetale.one36Review");
     private One36Review one36;
+    private LanmaoReview lanmao;
+    private LanmaoFilm recital;
+    private static final boolean MAOFEI = Boolean.getBoolean("cubetale.maofeiReview");
+    private MaofeiFilm film;
+    @SubscribeEvent public static void maofeiFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (suite != null && suite.stage == 25 && suite.film != null) suite.film.capture();
+        if (suite != null && suite.stage == 28 && suite.recital != null) suite.recital.capture();
+    }
+    private final MaofeiReview maofei = new MaofeiReview(this::check);
+    private static final boolean AMPOULE = Boolean.getBoolean("cubetale.ampouleReview");
+    private AmpouleReview ampoule;
+    private static final boolean STRATEGIES = Boolean.getBoolean("cubetale.strategiesReview");
+    private final StrategiesReview strategies = new StrategiesReview(this::recordCheck);
+    private static final boolean BINGTANG = STRATEGIES || AMPOULE || Boolean.getBoolean("cubetale.bingtangReview");
     private static volatile WhiteSmokeClient suite;
     private final Minecraft mc = Minecraft.getInstance();
     private final long deadline = System.nanoTime() + 360_000_000_000L;
@@ -74,6 +92,8 @@ public final class WhiteSmokeClient {
 
     @SubscribeEvent
     public static void audio(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        if (suite != null && suite.stage==27 && suite.lanmao!=null && event.getSound()!=null)
+            suite.lanmao.hear(event.getSound());
         if (suite != null && suite.stage==10 && suite.dragon!=null && event.getSound()!=null)
             suite.dragon.hear(event.getSound().getLocation().getPath());
     }
@@ -104,9 +124,24 @@ public final class WhiteSmokeClient {
             catch (Throwable error) { s.error = error; }
             return;
         }
+        if (s != null && s.stage == 28 && s.error == null) {
+            try { s.recital.server(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
+            return;
+        }
+        if (s != null && s.stage == 27 && s.error == null) {
+            try { s.lanmao.server(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
+            return;
+        }
         if (s != null && s.stage == 12 && s.veil != null && s.error == null) {
             try { s.veil.serverTick(); }
             catch (Throwable error) { s.error=error; }
+            return;
+        }
+        if (s != null && s.stage == 24 && s.error == null && !s.maofei.done) {
+            try { s.maofei.skills(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
             return;
         }
         if (s == null || (s.stage != 6 && s.stage != 8 && s.stage != 13) || s.error != null || s.game.done || s.pact.done) return;
@@ -130,6 +165,7 @@ public final class WhiteSmokeClient {
     }
 
     @SubscribeEvent public static void castHit(SpellDamage.InvulnerabilityEvent e) {
+        if (suite != null && suite.stage == 24 && !e.target().level().isClientSide()) suite.maofei.waveHit(e);
         if (suite != null && suite.stage == 6 && !e.target().level().isClientSide()) suite.game.castHit(e);
         if (suite != null && suite.stage == 8 && !e.target().level().isClientSide()) suite.pact.castHit(e);
     }
@@ -250,23 +286,24 @@ public final class WhiteSmokeClient {
                 case 1 -> {
                     if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("CharacterSelectionScreen")) return;
                     mc.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
-                            .findFirst().orElseThrow().setValue(ONE36 ? "136" : "white_mage");
+                            .findFirst().orElseThrow().setValue(ONE36 ? "136" : LANMAO ? "lanmao" : MAOFEI ? "maofei" : BINGTANG ? "bingtang" : "white_mage");
                     next();
                 }
                 case 2 -> {
                     if (ticks == 5) { shot("selection"); dossier(ONE36 ? 3 : 6); }
-                    if (ticks == 10) { shot("selection-passive"); dossier(ONE36 ? 4 : 6); }
-                    if (ticks == 15) { shot("selection-skills"); dossier(Boolean.getBoolean("cubetale.fangReview") ? 8 : 4); }
-                    if (ticks < 20) return;
+                    if (ticks == 10) { shot("selection-passive"); dossier(ONE36 ? 4 : MAOFEI ? 17 : 6); }
+                    if (ticks == 15) {
+                        shot("selection-skills");
+                        dossier(MAOFEI ? 8 : BINGTANG ? 3 : Boolean.getBoolean("cubetale.fangReview") ? 8 : 4);
+                    }
+                    if (BINGTANG && ticks == 18) { shot("selection-preview"); dossier(STRATEGIES ? 3 : 6); }
+                    if (STRATEGIES && ticks == 21) { shot("selection-fifth"); dossier(3); }
+                    if (ticks < (STRATEGIES ? 24 : 20)) return;
                     shot("selection-starter");
                     mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                             .filter(b -> b.getMessage().getContents() instanceof TranslatableContents c && c.getKey().endsWith(".confirm"))
                             .findFirst().orElseThrow().onPress();
                     next();
-                }
-                case 29 -> {
-                    one36.client(mc, this::shot);
-                    if (one36.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
                 }
                 case 3 -> {
                     if (ONE36) {
@@ -276,6 +313,60 @@ public final class WhiteSmokeClient {
                         shot("136-start");
                         ticks = 0;
                         stage = 29;
+                        return;
+                    }
+                    if (LANMAO) {
+                        if (ticks < 75 || mc.player == null || mc.screen != null) return;
+                        player = mc.player.getUUID();
+                        if (Boolean.getBoolean("cubetale.lanmaoFilm")) {
+                            recital = new LanmaoFilm(mc,this::check);
+                            stage = 28;
+                            ticks = 0;
+                            return;
+                        }
+                        lanmao = new LanmaoReview(this::recordCheck);
+                        shot("lanmao-start");
+                        server(lanmao::start);
+                        net.minecraft.client.KeyMapping.click(TraceClient.OPEN.getKey());
+                        ticks = 0;
+                        stage = 16;
+                        return;
+                    }
+                    if (MAOFEI) {
+                        if (ticks < 75 || mc.player == null || mc.screen != null) return;
+                        player = mc.player.getUUID();
+                        if (Boolean.getBoolean("cubetale.maofeiFilm")) {
+                            film = new MaofeiFilm(mc, this::server, this::check);
+                            ticks = 0;
+                            stage = 25;
+                            return;
+                        }
+                        shot("maofei-wick");
+                        server(maofei::start);
+                        net.minecraft.client.KeyMapping.click(TraceClient.OPEN.getKey());
+                        ticks = 0;
+                        stage = 16;
+                        return;
+                    }
+                    if (BINGTANG) {
+                        if (ticks < 75 || mc.player == null || mc.screen != null) return;
+                        player = mc.player.getUUID();
+                        if (STRATEGIES) {
+                            mc.getSoundManager().addListener(strategies);
+                            stage = 22;
+                            ticks = 0;
+                            return;
+                        }
+                        if (AMPOULE) {
+                            ampoule = new AmpouleReview(mc, this::server, this::recordCheck);
+                            stage = 21;
+                            ticks = 0;
+                            return;
+                        }
+                        server(p -> BingtangReview.start(p, this::recordCheck));
+                        net.minecraft.client.KeyMapping.click(TraceClient.OPEN.getKey());
+                        ticks = 0;
+                        stage = 16;
                         return;
                     }
                     if (ticks < 75 || mc.player == null || mc.screen != null || !WhiteMage.owner(mc.player)) return;
@@ -375,6 +466,128 @@ public final class WhiteSmokeClient {
                     if (pact.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
                 }
                 case 9 -> reviewHud();
+                case 22 -> {
+                    server(p -> strategies.tick(p,ticks));
+                    if (StrategiesReview.SHOTS.contains(ticks)) shot("strategies-"+ticks);
+                    if (strategies.audioStep(mc,ticks)) finish(failures.isEmpty()?null:new AssertionError(failures));
+                }
+                case 21 -> {
+                    if (ampoule.step()) finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
+                case 23 -> {
+                    if (ticks < 100 || ticks > 110 && ticks <= 210) server(p -> maofei.tickPeer());
+                    if (ticks == 20) {
+                        server(maofei::aura);
+                        check(mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND).consumesAction(),
+                                "client used blade");
+                    }
+                    if (ticks == 26) server(maofei::shift);
+                    // Each login grants 60 ticks of vanilla spawn protection.
+                    if (ticks == 100) server(maofei::logout);
+                    if (ticks == 110) server(maofei::login);
+                    if (ticks == 210) server(maofei::totem);
+                    if (ticks == 34) shot("maofei-embers");
+                    if (ticks >= 355) {
+                        server(maofei::finish);
+                        next();
+                    }
+                }
+                case 25 -> {
+                    if (film.advance()) finish(null);
+                }
+                case 24 -> {
+                    if (error != null) throw new AssertionError(error);
+                    if (maofei.time >= 89) shot("maofei-candle");
+                    if (maofei.time >= 189) shot("maofei-rain");
+                    if (maofei.time >= 195) shot("maofei-impact");
+                    if (maofei.time >= 367) shot("maofei-ash");
+                    if (maofei.done) { stage = 26; ticks = 0; }
+                }
+                case 26 -> {
+                    int index = (ticks - 5) / 20;
+                    switch ((ticks - 5) % 20) {
+                        case 0 -> server(p -> maofei.prepareRange(p, index));
+                        case 7 -> maofei.selectRange(mc, index);
+                        case 18 -> {
+                            shot("maofei-range-" + index);
+                            maofei.verifyRange(index);
+                            if (index == 6) {
+                                server(maofei::closeRange);
+                                finish(null);
+                            }
+                        }
+                    }
+                }
+                case 29 -> {
+                    one36.client(mc, this::shot);
+                    if (one36.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
+                case 28 -> {
+                    if (recital.advance()) finish(null);
+                }
+                case 27 -> {
+                    lanmao.client(mc, this::shot);
+                    if (lanmao.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
+                case 16 -> {
+                    if (!(mc.screen instanceof TraceScreen page)) return;
+                    var data = page.snapshot();
+                    int size = LANMAO ? 16 : MAOFEI ? 20 : 18;
+                    if (data.balance() + data.paid().size() != size || data.paid().size() != bought) return;
+                    if (bought == 0) {
+                        check(data.tree().nodes().size() == size && data.tree().nodes().stream().filter(n -> n.major()).count() == (LANMAO ? 1 : MAOFEI ? 4 : 3),
+                                LANMAO ? "Lanmao 15 minor + 1 major" : MAOFEI ? "Maofei 16 minor + 4 major" : "Bingtang 15 minor + 3 major");
+                        shot(LANMAO ? "lanmao-traces" : MAOFEI ? "maofei-traces" : "bingtang-traces");
+                    } else {
+                        var previous = data.tree().nodes().get(bought - 1);
+                        check(data.paid().containsKey(previous.id()), "purchased " + previous.id());
+                    }
+                    if (bought < size) {
+                        var node = data.tree().nodes().get(bought++);
+                        PacketDistributor.sendToServer(new TracePackets.Change(data.role(), data.revision(), node.id(), false));
+                    } else {
+                        if (LANMAO) {
+                            shot("lanmao-full");
+                            page.onClose();
+                            ticks = 0;
+                            stage = 27;
+                            return;
+                        }
+                        if (MAOFEI) {
+                            shot("maofei-full");
+                            page.onClose();
+                            server(maofei::party);
+                            stage = 23;
+                            ticks = 0;
+                            return;
+                        }
+                        shot("bingtang-full");
+                        page.onClose();
+                        server(p -> BingtangReview.game(p, this::recordCheck));
+                        next();
+                    }
+                }
+                case 17 -> {
+                    if (ticks < 12) return;
+                    var aid = mc.player.getEffect(com.xxttcrystal.cube_tale_dimensional_rescue.character.Bingtang.FIRST_AID);
+                    check(aid != null && aid.showIcon() && !aid.isVisible(), "first aid HUD without particles");
+                    shot("bingtang-aid");
+                    server(p -> BingtangReview.after(p, this::recordCheck));
+                    next();
+                }
+                case 18 -> {
+                    if (ticks < 75) return;
+                    server(p -> BingtangReview.second(p, this::recordCheck));
+                    next();
+                }
+                case 19 -> {
+                    server(p -> BingtangReview.recharge(p, this::recordCheck));
+                    next();
+                }
+                case 20 -> {
+                    server(p -> BingtangReview.finish(p, this::recordCheck));
+                    finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
                 case 15 -> {
                     ticks = 0;
                     String label = dossiers.step();
@@ -485,11 +698,15 @@ public final class WhiteSmokeClient {
     }
 
     private void finish(Throwable failure) {
-        if (failure != null) LogUtils.getLogger().error("{} failed at {} / {}", ONE36 ? "136" : "White Mage", stage, game.age, failure);
+        if (failure != null) LogUtils.getLogger().error("White Mage failed at {} / {}", stage, game.age, failure);
         var result = Map.of("status", failure == null ? "passed" : "failed", "stage", stage, "age", game.age,
                 "checks", List.copyOf(checks), "failures", List.copyOf(failures),
                 "captures", captures, "failure", failure == null ? "" : failure.toString());
         stage = -1;
+        if (STRATEGIES) mc.getSoundManager().removeListener(strategies);
+        maofei.restoreRange(mc);
+        if (film != null) film.close();
+        if (recital != null) recital.close();
         if (bow != null) bow.close();
         if (dragon != null) dragon.close();
         if (veil != null) veil.close();

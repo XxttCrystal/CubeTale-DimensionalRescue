@@ -1,0 +1,20 @@
+{
+  "nodes": [
+    {"id":"prelude", "x":0, "y":47, "effect":"spell_gain"},
+    {"id":"breath", "x":0, "y":32, "effect":"count", "parents":["prelude"]},
+    {"id":"gleam", "x":-16, "y":28, "effect":"light_gain", "parents":["breath"]},
+    {"id":"daybreak", "x":-29, "y":18, "effect":"light_gain", "parents":["gleam"]},
+    {"id":"radiance", "x":-35, "y":2, "effect":"light_gain", "parents":["daybreak"]},
+    {"id":"sky", "x":-35, "y":-16, "effect":"light_gain", "parents":["radiance"]},
+    {"id":"halo", "x":-26, "y":-32, "effect":"light_gain", "parents":["sky"]},
+    {"id":"shade", "x":16, "y":28, "effect":"dark_gain", "parents":["breath"]},
+    {"id":"dusk", "x":29, "y":18, "effect":"dark_gain", "parents":["shade"]},
+    {"id":"midnight", "x":35, "y":2, "effect":"dark_gain", "parents":["dusk"]},
+    {"id":"moon", "x":35, "y":-16, "effect":"dark_gain", "parents":["midnight"]},
+    {"id":"eclipse", "x":26, "y":-32, "effect":"dark_gain", "parents":["moon"]},
+    {"id":"string", "x":0, "y":15, "effect":"spell_gain", "parents":["breath"]},
+    {"id":"pulse", "x":0, "y":-1, "effect":"spell_gain", "parents":["string"]},
+    {"id":"canon", "x":0, "y":-17, "effect":"spell_gain", "parents":["pulse"]},
+    {"id":"coda", "x":0, "y":-38, "effect":"spell_coda", "parents":["halo","canon","eclipse"], "major":true}
+  ]
+}

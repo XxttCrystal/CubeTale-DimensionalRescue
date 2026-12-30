@@ -51,6 +51,8 @@ sourceSets {
         runtimeClasspath += sourceSets.earlyWindow.output + sourceSets.main.runtimeClasspath
     }
     smokeTest {
+        java.srcDir rootProject.file('gradle/smoke/java')
+        resources.srcDir rootProject.file('gradle/smoke/resources')
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
         // The offline check shares a package with the implementation, outside the smoke mod.
@@ -208,21 +210,33 @@ neoForge {
         whiteSmokeClient {
             client()
             sourceSet = sourceSets.smokeTest
+            def maofei = providers.gradleProperty('maofeiReview').orElse('false').get().toBoolean()
+            def lanmao = providers.gradleProperty('lanmaoReview').orElse('false').get().toBoolean()
             def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
             systemProperty 'cubetale.one36Review', one36.toString()
             systemProperty 'cubetale.one36Timers', providers.gradleProperty('one36Timers').orElse('false').get()
-            gameDirectory = rootProject.file(one36 ? 'runs/rescue-136' : 'runs/rescue-white')
+            gameDirectory = rootProject.file(one36 ? 'runs/rescue-136' : lanmao ? 'runs/rescue-lanmao' : maofei ? 'runs/rescue-maofei' : 'runs/rescue-white')
+            systemProperty 'cubetale.lanmaoReview', lanmao.toString()
+            systemProperty 'cubetale.lanmaoFilm', providers.gradleProperty('lanmaoFilm').orElse('false').get()
+            systemProperty 'cubetale.lanmaoLoop', providers.gradleProperty('lanmaoLoop').orElse('false').get()
+            systemProperty 'cubetale.maofeiReview', maofei.toString()
+            systemProperty 'cubetale.maofeiFilm', providers.gradleProperty('maofeiFilm').orElse('false').get()
+            systemProperty 'cubetale.maofeiFormFilm', providers.gradleProperty('maofeiFormFilm').orElse('false').get()
             systemProperty 'cubetale.whiteSmoke', 'true'
             systemProperty 'cubetale.fangReview', providers.gradleProperty('fangReview').orElse('false').get()
             systemProperty 'cubetale.styxReview', providers.gradleProperty('styxReview').orElse('false').get()
             systemProperty 'cubetale.veilReview', providers.gradleProperty('veilReview').orElse('false').get()
+            systemProperty 'cubetale.strategiesReview', providers.gradleProperty('strategiesReview').orElse('false').get()
+            systemProperty 'cubetale.medicStoryboard', providers.gradleProperty('medicStoryboard').orElse('false').get()
+            systemProperty 'cubetale.ampouleReview', providers.gradleProperty('ampouleReview').orElse('false').get()
+            systemProperty 'cubetale.bingtangReview', providers.gradleProperty('bingtangReview').orElse('false').get()
             systemProperty 'cubetale.dossierReview', providers.gradleProperty('dossierReview').orElse('false').get()
             systemProperty 'cubetale.knifeReview', providers.gradleProperty('knifeReview').orElse('false').get()
             systemProperty 'cubetale.dragonReview', providers.gradleProperty('dragonReview').orElse('false').get()
             systemProperty 'cubetale.chainHudReview', providers.gradleProperty('chainHudReview').orElse('false').get()
             systemProperty 'cubetale.whiteCapture', providers.gradleProperty('whiteCapture').orElse('false').get()
             systemProperty 'cubetale.iceBackground', providers.gradleProperty('iceBackground').orElse('false').get()
-            if (one36 || ['styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
+            if (one36 || lanmao || ['maofeiFilm', 'styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
                 programArguments.addAll('--width', '1280', '--height', '720')
             } else programArguments.addAll('--width', '1200', '--height', '760')
         }
@@ -406,7 +420,9 @@ tasks.named('runIceSmokeClient').configure {
 tasks.named('runWhiteSmokeClient').configure {
     def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
     def label = one36 ? '136' : 'White Mage'
-    def report = rootProject.file(one36 ? 'runs/rescue-136/report.json' : 'runs/rescue-white/report.json')
+    def report = rootProject.file(one36 ? 'runs/rescue-136/report.json' : providers.gradleProperty('lanmaoReview').orElse('false').get().toBoolean()
+            ? 'runs/rescue-lanmao/report.json' : providers.gradleProperty('maofeiReview').orElse('false').get().toBoolean()
+            ? 'runs/rescue-maofei/report.json' : 'runs/rescue-white/report.json')
     doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }
     doLast {
         if (!report.isFile()) throw new GradleException("Missing ${label} smoke report")

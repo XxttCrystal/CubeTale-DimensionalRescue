@@ -107,6 +107,14 @@ public final class BlackDragonBoss {
         if (rage.points == 100) com.xxttcrystal.cube_magic_content.registry.ContentEffects.clearControls(player);
     }
 
+    public static void refill(ServerPlayer player) {
+        if (!isBlackDragon(player)) return;
+        var rage = player.getData(RAGE);
+        rage.lastCombat = player.server.getTickCount();
+        rage.draining = false;
+        updateRage(player, rage, 100);
+    }
+
     private static void combat(ServerPlayer player, double received) {
         if (!isBlackDragon(player)) return;
         var rage = player.getExistingDataOrNull(RAGE);
@@ -210,6 +218,7 @@ public final class BlackDragonBoss {
 
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || !isBlackDragon(player)) return;
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(player)) return;
         Rage rage = player.getExistingDataOrNull(RAGE);
         if (rage != null && (rage.draining || player.server.getTickCount() - rage.lastCombat > 40)) {
             rage.draining = true;

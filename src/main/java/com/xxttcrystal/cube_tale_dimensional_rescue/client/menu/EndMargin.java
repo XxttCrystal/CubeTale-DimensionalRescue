@@ -2,12 +2,15 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.client.menu;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.logging.LogUtils;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import java.io.IOException;
+import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.*;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,8 +21,19 @@ public final class EndMargin {
     private static ShaderInstance sky;
     private EndMargin() {}
 
-    @SubscribeEvent public static void shaders(RegisterShadersEvent event) throws IOException {
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), DimensionalRescue.id("end_cosmos"), DefaultVertexFormat.POSITION), loaded -> sky = loaded);
+    @SubscribeEvent public static void shaders(RegisterShadersEvent event) {
+        registerOptional(event, DimensionalRescue.id("end_cosmos"), DefaultVertexFormat.POSITION, loaded -> sky = loaded);
+    }
+
+    static void registerOptional(RegisterShadersEvent event, ResourceLocation id, VertexFormat format,
+                                 Consumer<ShaderInstance> assign) {
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), id, format), assign);
+        } catch (IOException failure) {
+            // The previous program is no longer usable after a resource reload.
+            assign.accept(null);
+            LogUtils.getLogger().warn("Could not load optional menu shader {}. Disabling this effect until the next resource reload.", id, failure);
+        }
     }
 
     public static boolean ready() {

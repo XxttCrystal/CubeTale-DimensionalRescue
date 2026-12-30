@@ -399,13 +399,24 @@ public final class TraceScreen extends Screen {
 
     private static void icon(GuiGraphics g, TraceEffect effect) {
         switch (effect) {
-            case LIGHTNING, WIND, EARTH -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
+            case LIGHT, LIGHTNING, WIND, EARTH -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
                     "textures/gui/elements/" + effect.getSerializedName() + ".png"), -8, -8, 16, 16, 0, 0, 16, 16, 16, 16);
             case ATTACK -> g.renderItem(Items.IRON_SWORD.getDefaultInstance(), -8, -8);
             case DISTANCE -> g.renderItem(Items.FEATHER.getDefaultInstance(), -8, -8);
             case COUNT -> g.renderItem(Items.LEATHER_BOOTS.getDefaultInstance(), -8, -8);
             case RECHARGE -> g.renderItem(Items.CLOCK.getDefaultInstance(), -8, -8);
-            case POWER -> g.renderItem(Items.NETHER_STAR.getDefaultInstance(), -8, -8);
+            case VITALITY, HEALTH, HEALTH_MASTERY -> g.renderItem(Items.GOLDEN_APPLE.getDefaultInstance(), -8, -8);
+            case SPEED -> g.renderItem(Items.SUGAR.getDefaultInstance(), -8, -8);
+            case RESISTANCE_MASTERY -> g.renderItem(Items.TOTEM_OF_UNDYING.getDefaultInstance(), -8, -8);
+            case HEALING, HEALING_MASTERY -> g.renderItem(Items.GLISTERING_MELON_SLICE.getDefaultInstance(), -8, -8);
+            case MANA -> g.renderItem(Items.LAPIS_LAZULI.getDefaultInstance(), -8, -8);
+            case BALLISTICS -> g.renderItem(Items.SPECTRAL_ARROW.getDefaultInstance(), -8, -8);
+            case FIRE -> g.renderItem(Items.FIRE_CHARGE.getDefaultInstance(), -8, -8);
+            case CRITICAL, CRITICAL_MASTERY -> g.renderItem(Items.BLAZE_POWDER.getDefaultInstance(), -8, -8);
+            case LIGHT_GAIN, DARK_GAIN -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
+                    "textures/gui/elements/" + (effect == TraceEffect.LIGHT_GAIN ? "light" : "dark") + ".png"),
+                    -8, -8, 16, 16, 0, 0, 16, 16, 16, 16);
+            case SPELL, SPELL_GAIN, SPELL_MASTERY, POWER, SPELL_CODA -> g.renderItem(Items.NETHER_STAR.getDefaultInstance(), -8, -8);
             case PROJECTILE, VELOCITY, PRECISION, FOCUS, PIERCE ->
                     g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_dimensional_rescue",
                             "textures/gui/trace/" + effect.getSerializedName() + ".png"), -8, -8, 0, 0, 16, 16, 16, 16);

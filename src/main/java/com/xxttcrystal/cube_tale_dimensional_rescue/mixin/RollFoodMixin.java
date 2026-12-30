@@ -12,6 +12,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(FoodData.class)
 abstract class RollFoodMixin implements RollCost {
+    @org.spongepowered.asm.mixin.injection.Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void rescue$pauseHunger(Player player, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer p
+                && com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(p)) ci.cancel();
+    }
+
     @Shadow private float exhaustionLevel;
     @Unique private float rescue$rollPaid;
 

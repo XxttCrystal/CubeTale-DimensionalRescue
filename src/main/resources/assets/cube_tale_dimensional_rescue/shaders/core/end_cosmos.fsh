@@ -79,8 +79,8 @@ void main() {
         if(all(greaterThanEqual(labelPixel,ivec2(0)))&&all(lessThan(labelPixel,labelSize))) sky=mix(sky,vec3(.83,.91,1.0),texelFetch(Sampler0,labelPixel,0).a);
         vec2 bar=(point-vec2(aspect*.5-.23,(origin.y+float(labelSize.y)+7.)/CanvasSize.y))/vec2(.46,.004);
         if(all(greaterThanEqual(bar,vec2(0)))&&all(lessThan(bar,vec2(1)))) {
-            float active=LoadProgress<0.0?1.0-smoothstep(.035,.15,abs(bar.x-fract(Seconds*.22))):step(bar.x,LoadProgress);
-            sky=mix(vec3(.12,.17,.28),vec3(.48,.71,.90),active);
+            float barFill=LoadProgress<0.0?1.0-smoothstep(.035,.15,abs(bar.x-fract(Seconds*.22))):step(bar.x,LoadProgress);
+            sky=mix(vec3(.12,.17,.28),vec3(.48,.71,.90),barFill);
         }
     }
     fragColor=vec4(sky,1.0);

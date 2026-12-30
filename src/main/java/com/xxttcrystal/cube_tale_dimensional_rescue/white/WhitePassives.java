@@ -98,6 +98,12 @@ public final class WhitePassives {
         return state == null ? 0 : state;
     }
 
+    public static void revive(ServerPlayer p) {
+        p.removeData(LIFE);
+        p.removeEffect(Echo.LAST_STAND);
+        p.removeEffect(Echo.BREAK);
+    }
+
     public static boolean giveUp(ServerPlayer p) {
         if (!WhiteMage.owner(p) || life(p) != 0 || !PlayerRescue.downed(p)
                 || PlayerRescue.downingSource(p).filter(DamageClassification::usesForcedDamageRules).isPresent()
@@ -125,6 +131,7 @@ public final class WhitePassives {
             reveal(p);
         }
         if (e.source().getEntity() instanceof ServerPlayer killer && killer != victim && life(killer) > 0
+                && !com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(killer)
                 && !(victim instanceof TrainingDummy || victim instanceof ArmorStand))
             intermission(killer, 2400);
     }
@@ -132,6 +139,7 @@ public final class WhitePassives {
     // Confirmed kills earlier this tick win the tie at 25 s. Commit the lockout before consulting other rescues.
     private static void endOfTick(ServerTickEvent.Post e) {
         for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+            if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(p)) continue;
             int state = life(p);
             if (state == 0 || !p.isAlive()) continue;
             if (state == 1) {
@@ -232,6 +240,7 @@ public final class WhitePassives {
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !WhiteMage.owner(p)) return;
+        if (com.xxttcrystal.cube_tale_dimensional_rescue.medical.Rebirth.sealed(p)) return;
         if (p.hasEffect(Echo.VEIL) != veiled(p)) {
             if (p.hasEffect(Echo.VEIL)) beginVeil(p);
             else p.removeData(VEILED);

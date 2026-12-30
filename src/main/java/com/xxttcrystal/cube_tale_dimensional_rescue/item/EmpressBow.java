@@ -21,7 +21,7 @@ public final class EmpressBow extends BowItem {
     private static final Supplier<AttachmentType<Boolean>> STYX_ARROW = DATA.register("styx_arrow",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).sync(ByteBufCodecs.BOOL).build());
 
-    public EmpressBow() { super(new Properties().durability(384)); }
+    public EmpressBow() { super(RescueItems.weaponProperties().durability(384)); }
 
     static void register(IEventBus bus) { DATA.register(bus); }
 

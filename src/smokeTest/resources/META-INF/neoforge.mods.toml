@@ -16,3 +16,6 @@ side = "BOTH"
 
 [[mixins]]
 config = "cube_tale_rescue_smoke.mixins.json"
+
+[[mixins]]
+config = "cubetale_background.mixins.json"

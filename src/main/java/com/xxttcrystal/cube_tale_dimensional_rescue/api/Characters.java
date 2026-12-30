@@ -27,9 +27,12 @@ public final class Characters {
     public static final ResourceKey<Registry<CharacterDefinition>> KEY = ResourceKey.createRegistryKey(DimensionalRescue.id("character"));
     public static final ResourceLocation EMPTY = DimensionalRescue.id("empty");
     public static final ResourceLocation ICE = DimensionalRescue.id("ice_emoji");
-    public static final ResourceLocation ONE36 = DimensionalRescue.id("136");
     public static final ResourceLocation WHITE_MAGE = DimensionalRescue.id("white_mage");
     public static final ResourceLocation STARIVER = DimensionalRescue.id("stariver");
+    public static final ResourceLocation MAOFEI = DimensionalRescue.id("maofei");
+    public static final ResourceLocation ONE36 = DimensionalRescue.id("136");
+    public static final ResourceLocation LANMAO = DimensionalRescue.id("lanmao");
+    public static final ResourceLocation BINGTANG = DimensionalRescue.id("bingtang");
     private static final DeferredRegister<CharacterDefinition> DEFINITIONS = DeferredRegister.create(KEY, DimensionalRescue.MOD_ID);
     public static final Registry<CharacterDefinition> REGISTRY = DEFINITIONS.makeRegistry(builder -> builder.sync(true));
 
@@ -69,6 +72,24 @@ public final class Characters {
                         new Entry(ModAttributes.get("water_power"), -1, Operation.ADD_MULTIPLIED_TOTAL),
                         new Entry(ModAttributes.get("light_power"), -1, Operation.ADD_MULTIPLIED_TOTAL)
                 )));
+        DEFINITIONS.register(MAOFEI.getPath(), () -> new CharacterDefinition(
+                Component.translatable("character.cube_tale_dimensional_rescue.maofei.name"),
+                Component.translatable("character.cube_tale_dimensional_rescue.maofei.description"),
+                ResourceLocation.withDefaultNamespace("item/fire_charge"),
+                List.of(RescueItems.MAOFEI_BLADE.toStack()), List.of(),
+                com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei.modifiers()));
+        DEFINITIONS.register(LANMAO.getPath(), () -> new CharacterDefinition(
+                Component.translatable("character.cube_tale_dimensional_rescue.lanmao.name"),
+                Component.translatable("character.cube_tale_dimensional_rescue.lanmao.description"),
+                DimensionalRescue.id("gui/lanmao"),
+                List.of(RescueItems.LIUFENG.toStack()), List.of(),
+                com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao.modifiers()));
+        DEFINITIONS.register(BINGTANG.getPath(), () -> new CharacterDefinition(
+                Component.translatable("character.cube_tale_dimensional_rescue.bingtang.name"),
+                Component.translatable("character.cube_tale_dimensional_rescue.bingtang.description"),
+                DimensionalRescue.id("gui/bingtang"),
+                List.of(RescueItems.HORMONE_INJECTOR.toStack(), RescueItems.ABYSSAL_CIRCULAR_SAW.toStack()), List.of(),
+                com.xxttcrystal.cube_tale_dimensional_rescue.character.Bingtang.modifiers()));
         DEFINITIONS.register(ONE36.getPath(), () -> new CharacterDefinition(
                 Component.translatable("character.cube_tale_dimensional_rescue.136.name"),
                 Component.translatable("character.cube_tale_dimensional_rescue.136.description"),

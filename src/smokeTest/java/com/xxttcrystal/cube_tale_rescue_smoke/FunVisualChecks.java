@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 /** Client-side checks only. Observe the actual scene first, then use a separate emitter for the load test. */
 final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventListener {
     private int shatters, fades, bells, confirmations;
+    private final GhostRenderChecks hands=new GhostRenderChecks();
     private int originalScale=-1;
     private boolean seenRemote, seenNormal, seenReturn, fullNotes, follow, privateEnergy, privateNotes;
 
@@ -116,6 +117,7 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
     // Negative probe IDs never count towards coverage of server-sent effects.
     boolean observe(Minecraft mc,int tick,BiConsumer<Boolean,String> check) throws Exception {
         int impulses=observe(marks), loops=observe(sustained);
+        hands.observe(mc,tick,check);
         if (tick>=365 && tick<=480) {
             if (originalScale<0) originalScale=mc.options.guiScale().get();
             int scale=tick<381 ? 3 : tick>=450 && tick<466 ? 1 : originalScale;
@@ -140,13 +142,19 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
                     privateNotes |= DeathKnell.active(other) && DeathKnell.echoes(other)==null;
                     continue;
                 }
-                if (!other.getGameProfile().getName().equals("FunWitness") || other.getArmorValue()==0) continue;
+                if (!other.getGameProfile().getName().equals("FunWitness")) continue;
+                if (tick<1156 && other.getArmorValue()==0) continue;
                 int tint=ReaperRenderer.apparitionTint(other);
                 seenNormal |= tick<1100 && tint==-1;
                 seenRemote |= tick>1105 && tick<1156 && (tint>>>24)<160 && (tint>>>24)>100;
                 privateEnergy |= Fun10156.apparition(other) && Fun10156.energy(other)==0;
-                seenReturn |= tick>1160 && tint==-1 && !Fun10156.apparition(other);
+                seenReturn |= tick>1180 && tint==-1 && !Fun10156.apparition(other);
             }
+        }
+        if (tick>=1230 && tick<1254) {
+            boolean front=tick<1246;
+            mc.options.setCameraType(front ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.fov().set(front ? 42 : 70);
         }
         if (tick<300) unexpectedLocalStrike |= attacks.containsKey(mc.player);
         if (tick>=307 && tick<541) knellStroke |= attacks.containsKey(mc.player);
@@ -206,6 +214,7 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
 
     void verify(Minecraft mc,BiConsumer<Boolean,String> check) throws Exception {
         mc.getSoundManager().removeListener(this);
+        hands.verify(check);
         check.accept(originalScale==mc.options.guiScale().get(),"echo review restores GUI scale");
         check.accept(fullNotes,"owner receives six echoes and the exact 190 preview");
         check.accept(follow,"post-finale field follows the new x position without resurrecting the HUD");

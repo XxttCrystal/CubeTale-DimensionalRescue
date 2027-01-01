@@ -553,30 +553,37 @@ public final class ReaperScene {
         }
     }
 
-    // Asymmetric shreds trail the lower body. No crown, halo or shoulder wings.
+    // Short torn wisps at the waist. Leave the missing legs as open air.
     private void mantle(Vec3 p,Player caster,double alpha) {
         alpha*=clamp((p.add(0,1.29,0).distanceTo(eye)-.8)/1.07,0,1);
         if (alpha<.01) return;
         Vec3 trail=caster.getDeltaMovement().scale(-2.4);
         if (trail.lengthSqr()>2.25) trail=trail.normalize().scale(1.5);
-        for (int k=0;k<13;k++) {
+        for (int k=0;k<9;k++) {
             double theta=k*2.4+time*.024, wave=time*.084+k*1.71;
             var out=radial(theta);
             var side=radial(theta+PI/2);
             int tint=switch(k%4) { case 0 -> 0x519895; case 1 -> 0x395878; default -> 0x182142; };
-            var root=p.add(0,1.36+.24*sin(wave),0).add(out.scale(.28));
+            var root=p.add(0,1.12+.08*sin(wave),0).add(out.scale(.18));
             var a=root;
             var b=root;
             for (int j=1;j<=10;j++) {
                 double t=j*.1;
-                var middle=root.add(0,-t*(1.46+.19*cos(wave*1.3)),0)
+                var middle=root.add(0,-t*(.55+.16*cos(wave*1.3)),0)
                         .add(out.scale(t*(.24+.10*sin(wave+6*t)))).add(side.scale(.17*t*sin(t*5+wave)))
                         .add(trail.scale(t*t));
-                var width=side.scale(.235*sin(PI*pow(t,.63)));
-                pen.strip(a,middle.subtract(width),middle.add(width),b,SHRED,(j-1)*.1,t,tint,alpha*.89);
+                var width=side.scale(.131*sin(PI*pow(t,.63)));
+                pen.strip(a,middle.subtract(width),middle.add(width),b,SHRED,(j-1)*.1,t,tint,alpha*.64);
                 a=middle.subtract(width);
                 b=middle.add(width);
             }
+            double f=(time*.025+k*.617)%1;
+            var shard=root.add(out.scale(f*(.13+.09*sin(wave)))).add(trail.scale(.35*f))
+                    .add(0,-.07-.68*f,0);
+            var dx=right.scale(.032+.012*cos(wave));
+            var dy=up.scale(.041);
+            pen.quad(shard.subtract(dx).subtract(dy),shard.add(dx).subtract(dy),
+                    shard.add(dx).add(dy),shard.subtract(dx).add(dy),k%3==0 ? JADE : tint,alpha*.8*sin(PI*f));
         }
     }
 

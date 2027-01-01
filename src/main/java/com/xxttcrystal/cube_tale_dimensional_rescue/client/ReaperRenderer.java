@@ -55,7 +55,7 @@ public final class ReaperRenderer extends EntityRenderer<Shade> {
 
     public static int apparitionTint(Player p) {
         if (!Fun10156.apparition(p)) return -1;
-        int alpha=132+(int)(18*Math.sin(p.tickCount*.17));
+        int alpha=132+(int)(18*Math.sin(p.level().getGameTime()*.17));
         return alpha<<24 | 0x81cbc9;
     }
 

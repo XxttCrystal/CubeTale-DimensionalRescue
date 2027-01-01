@@ -196,6 +196,15 @@ final class FunReview {
         if (guest!=null && ctx.spell()==PASSAGE.get() && ctx.chain()!=null && ctx.chain().segment()==0) {
             departure=ctx.caster().position();
             passengerDeparture=guest.player().position();
+            if (tick>=602 && tick<619) {
+                double fifth=rear.distanceToSqr(departure);
+                double ally=passengerDeparture.distanceToSqr(departure);
+                var mobs=targets.stream().filter(Entity::isAlive).toList();
+                ok(mobs.size()==5 && ally<=9 && fifth<ally
+                                && mobs.stream().filter(m -> m.distanceToSqr(departure)<fifth).count()==4,
+                        "six eligible riders, ally furthest at resolve "+departure+" / "+passengerDeparture
+                                +" mobs "+mobs.stream().map(Entity::position).toList());
+            }
         }
     }
     void tick(ServerPlayer p) {
@@ -730,13 +739,15 @@ final class FunReview {
             }
             case 602 -> {
                 fill(p);
-                for (int i=0;i<4;i++) add(p,22.8-i%2,-1.25*(i/2));
+                // Keep a clear gap in the distance ordering despite drift during the 16-tick cast.
+                for (double x:new double[]{22.8,25.2}) for (double z:new double[]{-.9,.9}) add(p,x,z);
                 rear=add(p,24,-2.6);
                 chain(p,RETURN,null);
             }
             case 619 -> {
                 ok(p.getZ()>24 && guest.player().getZ()>24,"priority for furthest ally");
-                ok(targets.stream().filter(e -> e.getZ()>20).count()==4 && rear.getZ()<0,"capacity five");
+                ok(targets.stream().filter(e -> e.getZ()>20).count()==4 && rear.getZ()<0,
+                        "capacity five, positions after crossing "+targets.stream().map(Entity::position).toList());
                 chain(p,RETURN,null);
                 ok(departure!=null && p.position().equals(departure),"caster returns exactly to "+departure+" / "+p.position());
                 ok(passengerDeparture!=null && guest.player().position().equals(passengerDeparture),
@@ -1046,7 +1057,9 @@ final class FunReview {
                 var other=guest.player();
                 try { CharacterSelection.setCharacter(other,Characters.FUN,true); }
                 catch (Exception failure) { throw new AssertionError(failure); }
-                move(other,0,4,180,0);
+                move(other,0,3.4,180,0);
+                other.setItemInHand(InteractionHand.MAIN_HAND,RescueItems.ECLIPSE_SCYTHE.toStack());
+                other.setItemInHand(InteractionHand.OFF_HAND,Items.GOLDEN_APPLE.getDefaultInstance());
                 for (var item:com.xxttcrystal.cube_tale_magic_lib.item.WovenArmor.OUTFITS.getFirst().pieces())
                     other.setItemSlot(item.get().getEquipmentSlot(),item.toStack());
                 inspecting=true;
@@ -1074,17 +1087,48 @@ final class FunReview {
             }
             case 1152 -> frame="ghost-diamond";
             case 1156 -> {
+                var other=guest.player();
+                for (var slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))
+                    other.setItemSlot(slot,net.minecraft.world.item.ItemStack.EMPTY);
+                other.setItemInHand(InteractionHand.MAIN_HAND,Items.DIAMOND_SWORD.getDefaultInstance());
+                other.setItemInHand(InteractionHand.OFF_HAND,RescueItems.ECLIPSE_SCYTHE.toStack());
+            }
+            case 1171 -> frame="ghost-bare";
+            case 1175 -> {
                 chain(guest.player(),RECALL,null);
                 move(guest.player(),0,3.4,180,0);
             }
-            case 1170 -> frame="ghost-after";
-            case 1176 -> {
+            case 1190 -> frame="ghost-after";
+            case 1195 -> {
                 p.server.getPlayerList().remove(guest.player());
                 guest.embedded().finishAndReleaseAll();
                 guest=null;
                 inspecting=false;
-                done=true;
+                move(p,0,0,0,0);
+                fill(p);
+                chain(p,RECALL,null);
+                move(p,0,7,0,0);
             }
+            case 1210 -> frame="ghost-grip";
+            case 1213 -> p.setItemInHand(InteractionHand.OFF_HAND,Items.GOLDEN_APPLE.getDefaultInstance());
+            case 1226 -> frame="ghost-first";
+            case 1242 -> frame="ghost-self";
+            case 1246 -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND,Items.DIAMOND_SWORD.getDefaultInstance());
+                p.setItemInHand(InteractionHand.OFF_HAND,RescueItems.ECLIPSE_SCYTHE.toStack());
+            }
+            case 1260 -> frame="ghost-offhand";
+            case 1264 -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND,Items.SHIELD.getDefaultInstance());
+                p.setItemInHand(InteractionHand.OFF_HAND,Items.GRASS_BLOCK.getDefaultInstance());
+            }
+            case 1278 -> frame="ghost-block";
+            case 1281 -> {
+                chain(p,RECALL,null);
+                ok(!apparition(p),"normal player after ghost hand tests");
+            }
+            case 1294 -> frame="ghost-normal";
+            case 1298 -> done=true;
         }
     }
 }

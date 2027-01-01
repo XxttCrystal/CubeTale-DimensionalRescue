@@ -401,7 +401,9 @@ public final class TraceScreen extends Screen {
         switch (effect) {
             case LIGHT, LIGHTNING, WIND, EARTH -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
                     "textures/gui/elements/" + effect.getSerializedName() + ".png"), -8, -8, 16, 16, 0, 0, 16, 16, 16, 16);
-            case ATTACK -> g.renderItem(Items.IRON_SWORD.getDefaultInstance(), -8, -8);
+            case ATTACK, ATTACK_MASTERY -> g.renderItem(Items.IRON_SWORD.getDefaultInstance(), -8, -8);
+            case HASTE -> g.renderItem(Items.GOLDEN_SWORD.getDefaultInstance(), -8, -8);
+            case EVASION -> g.renderItem(Items.RABBIT_FOOT.getDefaultInstance(), -8, -8);
             case DISTANCE -> g.renderItem(Items.FEATHER.getDefaultInstance(), -8, -8);
             case COUNT -> g.renderItem(Items.LEATHER_BOOTS.getDefaultInstance(), -8, -8);
             case RECHARGE -> g.renderItem(Items.CLOCK.getDefaultInstance(), -8, -8);
@@ -413,10 +415,10 @@ public final class TraceScreen extends Screen {
             case BALLISTICS -> g.renderItem(Items.SPECTRAL_ARROW.getDefaultInstance(), -8, -8);
             case FIRE -> g.renderItem(Items.FIRE_CHARGE.getDefaultInstance(), -8, -8);
             case CRITICAL, CRITICAL_MASTERY -> g.renderItem(Items.BLAZE_POWDER.getDefaultInstance(), -8, -8);
-            case LIGHT_GAIN, DARK_GAIN -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
+            case LIGHT_GAIN, DARK_GAIN, DARK, DARK_PIERCE, DARK_MASTERY -> g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_magic_lib",
                     "textures/gui/elements/" + (effect == TraceEffect.LIGHT_GAIN ? "light" : "dark") + ".png"),
                     -8, -8, 16, 16, 0, 0, 16, 16, 16, 16);
-            case SPELL, SPELL_GAIN, SPELL_MASTERY, POWER, SPELL_CODA -> g.renderItem(Items.NETHER_STAR.getDefaultInstance(), -8, -8);
+            case SPELL, SPELL_GAIN, SPELL_MASTERY, POWER, SPELL_CODA, SPELL_SURGE -> g.renderItem(Items.NETHER_STAR.getDefaultInstance(), -8, -8);
             case PROJECTILE, VELOCITY, PRECISION, FOCUS, PIERCE ->
                     g.blit(ResourceLocation.fromNamespaceAndPath("cube_tale_dimensional_rescue",
                             "textures/gui/trace/" + effect.getSerializedName() + ".png"), -8, -8, 0, 0, 16, 16, 16, 16);

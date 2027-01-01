@@ -2,6 +2,7 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.medical;
 
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.*;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156;
 import com.xxttcrystal.cube_tale_magic_lib.api.effect.PlayerRescue;
 import com.xxttcrystal.cube_tale_magic_lib.api.spell.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +64,7 @@ public final class HighestRefresh {
             Ampoule.refresh(p);
             Medicine.refreshLink(p);
         });
+        register(DimensionalRescue.id("fun10156"),Fun10156::owner,(p,r)->Fun10156.refresh(p));
         register(DimensionalRescue.id("maofei"),Maofei::owner,(p,r)->Maofei.refresh(p));
         register(DimensionalRescue.id("pact"),p->true,(p,r)->
                 com.xxttcrystal.cube_tale_dimensional_rescue.ice.IcePacts.refreshStrikes(p));

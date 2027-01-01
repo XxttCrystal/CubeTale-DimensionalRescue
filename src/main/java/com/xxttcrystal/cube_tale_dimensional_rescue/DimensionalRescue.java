@@ -47,6 +47,7 @@ public final class DimensionalRescue {
         com.xxttcrystal.cube_tale_dimensional_rescue.character.IcePassives.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei.register(bus);
         com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao.register(bus);
+        com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156.register(bus);
         BlackDragonBoss.register(bus);
         container.registerConfig(ModConfig.Type.SERVER, MonsterVariantsConfig.SPEC);
         MonsterVariants.register();

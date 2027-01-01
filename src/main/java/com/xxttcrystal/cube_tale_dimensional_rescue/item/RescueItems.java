@@ -3,6 +3,11 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.item;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.BlackDragonBoss;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ScytheWave;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.level.Level;
 import com.xxttcrystal.cube_tale_magic_lib.registry.ModAttributes;
 import java.util.EnumMap;
@@ -83,6 +88,23 @@ public final class RescueItems {
 
                 @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
                     lines.add(Component.translatable("item.cube_tale_dimensional_rescue.maofei_blade.use").withStyle(ChatFormatting.GOLD));
+                }
+            });
+    public static final DeferredItem<SwordItem> ECLIPSE_SCYTHE = ITEMS.register("eclipse_scythe",
+            () -> new SwordItem(Tiers.IRON, weapon(10, 1.1, null, 0, AttributeModifier.Operation.ADD_VALUE)) {
+                @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+                    var stack = player.getItemInHand(hand);
+                    if (hand != InteractionHand.MAIN_HAND || !Fun10156.owner(player))
+                        return InteractionResultHolder.pass(stack);
+                    if (player instanceof ServerPlayer owner && !ScytheWave.fire(owner, 1, 20, .5f, 1.2f))
+                        return InteractionResultHolder.fail(stack);
+                    return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+                }
+
+                @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+                    lines.add(Component.translatable(getDescriptionId() + ".wave").withStyle(ChatFormatting.AQUA));
+                    lines.add(Component.translatable(getDescriptionId() + ".pierce").withStyle(ChatFormatting.DARK_AQUA));
+                    lines.add(Component.translatable(getDescriptionId() + ".ghost").withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
             });
     public static final DeferredItem<SwordItem> FANG_KNIFE = ITEMS.register("fang_knife",
@@ -188,6 +210,7 @@ public final class RescueItems {
                         output.accept(DRAGON_GOD_SWORD.get());
                         output.accept(EMPRESS_STYX.get());
                         output.accept(FANG_KNIFE.get());
+                        output.accept(ECLIPSE_SCYTHE.get());
                         output.accept(MAOFEI_BLADE.get());
                         output.accept(LIUFENG.get());
                         output.accept(BURIAL.get());

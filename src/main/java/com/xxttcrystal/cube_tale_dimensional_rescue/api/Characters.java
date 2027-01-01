@@ -32,6 +32,7 @@ public final class Characters {
     public static final ResourceLocation MAOFEI = DimensionalRescue.id("maofei");
     public static final ResourceLocation ONE36 = DimensionalRescue.id("136");
     public static final ResourceLocation LANMAO = DimensionalRescue.id("lanmao");
+    public static final ResourceLocation FUN = DimensionalRescue.id("fun10156");
     public static final ResourceLocation BINGTANG = DimensionalRescue.id("bingtang");
     private static final DeferredRegister<CharacterDefinition> DEFINITIONS = DeferredRegister.create(KEY, DimensionalRescue.MOD_ID);
     public static final Registry<CharacterDefinition> REGISTRY = DEFINITIONS.makeRegistry(builder -> builder.sync(true));
@@ -78,6 +79,11 @@ public final class Characters {
                 ResourceLocation.withDefaultNamespace("item/fire_charge"),
                 List.of(RescueItems.MAOFEI_BLADE.toStack()), List.of(),
                 com.xxttcrystal.cube_tale_dimensional_rescue.character.Maofei.modifiers()));
+        DEFINITIONS.register(FUN.getPath(), () -> new CharacterDefinition(
+                Component.translatable("character.cube_tale_dimensional_rescue.fun10156.name"),
+                Component.translatable("character.cube_tale_dimensional_rescue.fun10156.description"),
+                DimensionalRescue.id("gui/fun10156"), List.of(RescueItems.ECLIPSE_SCYTHE.toStack()), List.of(),
+                com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156.modifiers()));
         DEFINITIONS.register(LANMAO.getPath(), () -> new CharacterDefinition(
                 Component.translatable("character.cube_tale_dimensional_rescue.lanmao.name"),
                 Component.translatable("character.cube_tale_dimensional_rescue.lanmao.description"),

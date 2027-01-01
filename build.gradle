@@ -211,11 +211,14 @@ neoForge {
             client()
             sourceSet = sourceSets.smokeTest
             def maofei = providers.gradleProperty('maofeiReview').orElse('false').get().toBoolean()
+            def fun = providers.gradleProperty('funReview').orElse('false').get().toBoolean()
+            systemProperty 'cubetale.funReview', fun.toString()
+            systemProperty 'cubetale.funFilm', providers.gradleProperty('funFilm').orElse('false').get()
             def lanmao = providers.gradleProperty('lanmaoReview').orElse('false').get().toBoolean()
             def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
             systemProperty 'cubetale.one36Review', one36.toString()
             systemProperty 'cubetale.one36Timers', providers.gradleProperty('one36Timers').orElse('false').get()
-            gameDirectory = rootProject.file(one36 ? 'runs/rescue-136' : lanmao ? 'runs/rescue-lanmao' : maofei ? 'runs/rescue-maofei' : 'runs/rescue-white')
+            gameDirectory = rootProject.file(fun ? 'runs/rescue-fun10156' : one36 ? 'runs/rescue-136' : lanmao ? 'runs/rescue-lanmao' : maofei ? 'runs/rescue-maofei' : 'runs/rescue-white')
             systemProperty 'cubetale.lanmaoReview', lanmao.toString()
             systemProperty 'cubetale.lanmaoFilm', providers.gradleProperty('lanmaoFilm').orElse('false').get()
             systemProperty 'cubetale.lanmaoLoop', providers.gradleProperty('lanmaoLoop').orElse('false').get()
@@ -236,7 +239,7 @@ neoForge {
             systemProperty 'cubetale.chainHudReview', providers.gradleProperty('chainHudReview').orElse('false').get()
             systemProperty 'cubetale.whiteCapture', providers.gradleProperty('whiteCapture').orElse('false').get()
             systemProperty 'cubetale.iceBackground', providers.gradleProperty('iceBackground').orElse('false').get()
-            if (one36 || lanmao || ['maofeiFilm', 'styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
+            if (fun || one36 || lanmao || ['maofeiFilm', 'styxReview', 'chainHudReview', 'dragonReview', 'veilReview', 'knifeReview', 'fangReview'].any { providers.gradleProperty(it).orElse('false').get().toBoolean() }) {
                 programArguments.addAll('--width', '1280', '--height', '720')
             } else programArguments.addAll('--width', '1200', '--height', '760')
         }
@@ -419,8 +422,9 @@ tasks.named('runIceSmokeClient').configure {
 
 tasks.named('runWhiteSmokeClient').configure {
     def one36 = providers.gradleProperty('one36Review').orElse('false').get().toBoolean()
-    def label = one36 ? '136' : 'White Mage'
-    def report = rootProject.file(one36 ? 'runs/rescue-136/report.json' : providers.gradleProperty('lanmaoReview').orElse('false').get().toBoolean()
+    def fun = providers.gradleProperty('funReview').orElse('false').get().toBoolean()
+    def label = fun ? 'Fun10156' : one36 ? '136' : 'White Mage'
+    def report = rootProject.file(fun ? 'runs/rescue-fun10156/report.json' : one36 ? 'runs/rescue-136/report.json' : providers.gradleProperty('lanmaoReview').orElse('false').get().toBoolean()
             ? 'runs/rescue-lanmao/report.json' : providers.gradleProperty('maofeiReview').orElse('false').get().toBoolean()
             ? 'runs/rescue-maofei/report.json' : 'runs/rescue-white/report.json')
     doFirst { java.nio.file.Files.deleteIfExists(report.toPath()) }

@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
 
 /** Nearest-filtered sprite planes. The chain samples the two strips of the 1.21.1 chain block model. */
-final class FrostSprites {
+public final class FrostSprites {
     private static ShaderInstance shader;
     private static final RenderType CHAIN = type(ResourceLocation.withDefaultNamespace("textures/block/chain.png"));
     private static final RenderType WARD = type(DimensionalRescue.id("textures/ice/ward.png"));
@@ -49,7 +49,7 @@ final class FrostSprites {
 
     static boolean ready() { return shader != null; }
 
-    FrostSprites(Matrix4f pose, Vec3 eye, double time) {
+    public FrostSprites(Matrix4f pose, Vec3 eye, double time) {
         this.pose = pose;
         this.eye = eye;
         shader.safeGetUniform("FrostTime").set((float) (time / 20));
@@ -61,9 +61,9 @@ final class FrostSprites {
         stamps.add(new Stamp(size > 3.6 ? FIELD : size > 1.26 ? SEAL : WARD, p, a, b, color));
     }
 
-    void chain(Vec3 origin, Vec3 end, int color) { chains.add(new Tether(origin, end, color)); }
+    public void chain(Vec3 origin, Vec3 end, int color) { chains.add(new Tether(origin, end, color)); }
 
-    void draw(MultiBufferSource.BufferSource source) {
+    public void draw(MultiBufferSource.BufferSource source) {
         for (var type : List.of(WARD, SEAL, FIELD)) {
             VertexConsumer v = null;
             for (var s : stamps) {

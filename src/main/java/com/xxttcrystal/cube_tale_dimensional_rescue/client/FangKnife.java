@@ -5,12 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.styx.DragonPose;
 import com.xxttcrystal.cube_tale_dimensional_rescue.item.RescueItems;
-import java.io.IOException;
-import java.nio.ByteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -21,16 +17,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /** FangKnife mesh and hand transforms. Origin in the wrap, +Y toward the tip, +X toward the edge. */
 @EventBusSubscriber(modid = DimensionalRescue.MOD_ID, value = Dist.CLIENT)
 public final class FangKnife {
-    private static final RenderType SURFACE = RenderType.entityCutoutNoCull(DimensionalRescue.id("textures/fang/knife.png"));
-
     private FangKnife() {}
 
     private static boolean matches(ItemStack stack) {
@@ -53,40 +45,11 @@ public final class FangKnife {
     }
 
     private static final class Mesh {
-        private static final float[] VERTICES = load();
-
-        // Big-endian triangles, three vertices of XYZ / UV / normal each.
-        private static float[] load() {
-            try (var in = FangKnife.class.getResourceAsStream("/assets/cube_tale_dimensional_rescue/fang/knife.bin")) {
-                if (in == null) throw new IOException("Missing Fang mesh");
-                byte[] bytes = in.readAllBytes();
-                if (bytes.length == 0 || bytes.length % 96 != 0) throw new IOException("Invalid Fang triangle stream");
-                float[] data = new float[bytes.length / Float.BYTES];
-                ByteBuffer.wrap(bytes).asFloatBuffer().get(data);
-                return data;
-            } catch (IOException ex) {
-                com.mojang.logging.LogUtils.getLogger().error("Fang knife unavailable, using item sprite", ex);
-                return new float[0];
-            }
-        }
+        static final WeaponMesh KNIFE = new WeaponMesh("fang/knife");
     }
 
     private static boolean draw(ItemStack item, Matrix4f pose, MultiBufferSource out, int light, int overlay) {
-        float[] data = Mesh.VERTICES;
-        if (data.length == 0) return false;
-        var vc = ItemRenderer.getFoilBufferDirect(out, SURFACE, true, item.hasFoil());
-        Matrix3f normalMatrix = new Matrix3f(pose).invert().transpose();
-        Vector3f pos = new Vector3f(), normal = new Vector3f();
-        for (int i = 0; i < data.length; i += 24) {
-            normal.set(data[i+5], data[i+6], data[i+7]).mul(normalMatrix).normalize();
-            // Vanilla's item buffer uses quads. Repeat the last vertex for each triangle.
-            for (int j = 0; j < 4; j++) {
-                int k = i + Math.min(j, 2) * 8;
-                if (j != 3) pos.set(data[k], data[k+1], data[k+2]).mulPosition(pose);
-                vc.addVertex(pos.x, pos.y, pos.z, -1, data[k+3], data[k+4], overlay, light, normal.x, normal.y, normal.z);
-            }
-        }
-        return true;
+        return Mesh.KNIFE.draw(item, pose, out, light, overlay, 255);
     }
 
     private static void thirdPerson(Matrix4f pose, boolean left) {

@@ -288,6 +288,8 @@ final class CharacterSelectionScreen extends Screen {
     }
 
     private static final Map<ResourceLocation, Dossier> DOSSIERS = Map.of(
+            Characters.FUN, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperSkills.ORDER,
+                    "spectral_body", "spirit", "reprieve"),
             Characters.ONE36, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36.ORDER, "tenth_slot"),
             Characters.LANMAO, Dossier.of(com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.LanmaoSkills.ORDER,
                     "melody", "resonance", "duality"),

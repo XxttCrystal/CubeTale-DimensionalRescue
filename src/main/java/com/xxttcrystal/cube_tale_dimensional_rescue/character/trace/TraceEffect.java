@@ -39,6 +39,13 @@ public enum TraceEffect implements StringRepresentable {
     SPELL_GAIN(() -> ModAttributes.get("spell_power"), .05),
     LIGHT_GAIN(() -> ModAttributes.get("light_power"), .10),
     DARK_GAIN(() -> ModAttributes.get("dark_power"), .10),
+    HASTE(() -> Attributes.ATTACK_SPEED, .08),
+    DARK(() -> ModAttributes.get("dark_power"), .10),
+    EVASION(() -> ModAttributes.get("dodge_chance"), .035),
+    DARK_PIERCE(() -> ModAttributes.get("dark_damage_penetration"), .05),
+    DARK_MASTERY(() -> ModAttributes.get("dark_damage_penetration"), .15),
+    ATTACK_MASTERY(() -> Attributes.ATTACK_DAMAGE, .20),
+    SPELL_SURGE(() -> ModAttributes.get("spell_power"), .15),
     SPELL_CODA(() -> ModAttributes.get("spell_power"), .25),
     HEALTH(() -> Attributes.MAX_HEALTH, .05),
     HEALTH_MASTERY(() -> Attributes.MAX_HEALTH, .10),
@@ -61,7 +68,8 @@ public enum TraceEffect implements StringRepresentable {
         Operation operation = switch (this) {
             case HEALING, MANA, BALLISTICS, COUNT, PROJECTILE, VELOCITY, PRECISION, FOCUS, PIERCE,
                     FIRE, SPELL_GAIN, LIGHT_GAIN, DARK_GAIN, SPELL_CODA, CRITICAL, CRITICAL_MASTERY,
-                    HEALING_MASTERY, RESISTANCE_MASTERY -> Operation.ADD_VALUE;
+                    HEALING_MASTERY, RESISTANCE_MASTERY, DARK, EVASION, DARK_PIERCE,
+                    DARK_MASTERY, SPELL_SURGE -> Operation.ADD_VALUE;
             default -> Operation.ADD_MULTIPLIED_BASE;
         };
         return List.of(new PlayerAttributeModifiers.Entry(attribute.get(), amount, operation));

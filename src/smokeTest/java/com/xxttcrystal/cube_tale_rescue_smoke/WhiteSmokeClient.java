@@ -52,6 +52,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Fresh local world, native render target snapshots and server-side gameplay assertions. */
 @EventBusSubscriber(modid = CharacterSmokeFixtures.MOD_ID, value = Dist.CLIENT)
 public final class WhiteSmokeClient {
+    private static final boolean FUN = Boolean.getBoolean("cubetale.funReview");
+    private FunReview fun;
+    private EclipseReview eclipse;
+    private FunVisualChecks funVisuals;
+    private FunFilm reaper;
     private static final boolean LANMAO = Boolean.getBoolean("cubetale.lanmaoReview");
     private static final boolean ONE36 = Boolean.getBoolean("cubetale.one36Review");
     private One36Review one36;
@@ -60,6 +65,13 @@ public final class WhiteSmokeClient {
     private static final boolean MAOFEI = Boolean.getBoolean("cubetale.maofeiReview");
     private MaofeiFilm film;
     @SubscribeEvent public static void maofeiFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (suite != null && suite.stage == 36 && suite.funVisuals != null && suite.error == null) {
+            try {
+                String shot=suite.funVisuals.crossingFrame(suite.mc);
+                if (shot!=null) suite.captures.add(shot);
+            } catch (Exception e) { suite.error=e; }
+        }
+        if (suite != null && suite.stage == 37 && suite.reaper != null) suite.reaper.capture();
         if (suite != null && suite.stage == 25 && suite.film != null) suite.film.capture();
         if (suite != null && suite.stage == 28 && suite.recital != null) suite.recital.capture();
     }
@@ -117,8 +129,24 @@ public final class WhiteSmokeClient {
         suite.advance();
     }
 
+    @SubscribeEvent public static void passage(com.xxttcrystal.cube_tale_magic_lib.api.spell.event.SpellEvent.Resolve e) {
+        var s = suite;
+        if (s != null && s.stage == 36 && s.error == null && e.context().caster().getUUID().equals(s.player))
+            s.fun.noteDeparture(e.context());
+    }
+
     @SubscribeEvent public static void server(ServerTickEvent.Post e) {
         var s = suite;
+        if (s != null && s.stage == 37 && s.error == null) {
+            try { s.reaper.server(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
+            return;
+        }
+        if (s != null && s.stage == 36 && s.error == null && !s.fun.done) {
+            try { s.fun.tick(e.getServer().getPlayerList().getPlayer(s.player)); }
+            catch (Throwable error) { s.error = error; }
+            return;
+        }
         if (s != null && s.stage == 29 && s.error == null) {
             try { s.one36.tick(e.getServer().getPlayerList().getPlayer(s.player)); }
             catch (Throwable error) { s.error = error; }
@@ -161,10 +189,13 @@ public final class WhiteSmokeClient {
     }
 
     @SubscribeEvent public static void damage(LivingDamageEvent.Post e) {
+        if (suite != null && suite.stage == 36 && !e.getEntity().level().isClientSide()) suite.fun.mirrorHit(e);
+        if (suite != null && suite.stage == 37 && !e.getEntity().level().isClientSide()) suite.reaper.meleeHit(e);
         if (suite != null && suite.stage == 6 && !e.getEntity().level().isClientSide()) suite.game.hit(e);
     }
 
     @SubscribeEvent public static void castHit(SpellDamage.InvulnerabilityEvent e) {
+        if (suite != null && suite.stage == 36 && !e.target().level().isClientSide()) suite.fun.noteHit(e);
         if (suite != null && suite.stage == 24 && !e.target().level().isClientSide()) suite.maofei.waveHit(e);
         if (suite != null && suite.stage == 6 && !e.target().level().isClientSide()) suite.game.castHit(e);
         if (suite != null && suite.stage == 8 && !e.target().level().isClientSide()) suite.pact.castHit(e);
@@ -286,7 +317,7 @@ public final class WhiteSmokeClient {
                 case 1 -> {
                     if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("CharacterSelectionScreen")) return;
                     mc.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
-                            .findFirst().orElseThrow().setValue(ONE36 ? "136" : LANMAO ? "lanmao" : MAOFEI ? "maofei" : BINGTANG ? "bingtang" : "white_mage");
+                            .findFirst().orElseThrow().setValue(FUN ? "fun10156" : ONE36 ? "136" : LANMAO ? "lanmao" : MAOFEI ? "maofei" : BINGTANG ? "bingtang" : "white_mage");
                     next();
                 }
                 case 2 -> {
@@ -306,6 +337,20 @@ public final class WhiteSmokeClient {
                     next();
                 }
                 case 3 -> {
+                    if (FUN) {
+                        if (ticks < 65 || mc.player == null || mc.screen != null) return;
+                        player = mc.player.getUUID();
+                        if (Boolean.getBoolean("cubetale.funFilm") || FunFilm.MELEE) {
+                            reaper = new FunFilm(mc, this::recordCheck);
+                            stage = 37;
+                            ticks = 0;
+                            return;
+                        }
+                        eclipse = new EclipseReview(mc, this::server, this::shot, this::recordCheck);
+                        stage = 38;
+                        ticks = 0;
+                        return;
+                    }
                     if (ONE36) {
                         if (ticks < 65 || mc.player == null || mc.screen != null) return;
                         player = mc.player.getUUID();
@@ -518,6 +563,30 @@ public final class WhiteSmokeClient {
                         }
                     }
                 }
+                case 37 -> {
+                    if (reaper.advance()) finish(failures.isEmpty() ? null : new AssertionError(failures));
+                }
+                case 38 -> {
+                    if (!eclipse.step()) return;
+                    fun = new FunReview(this::recordCheck);
+                    funVisuals = new FunVisualChecks();
+                    shot("fun-start");
+                    server(fun::start);
+                    net.minecraft.client.KeyMapping.click(TraceClient.OPEN.getKey());
+                    ticks = 0;
+                    stage = 16;
+                    return;
+                }
+                case 36 -> {
+                    mc.options.hideGui = fun.inspecting;
+                    String frame = fun.frame;
+                    if (frame != null) shot(frame);
+                    if (funVisuals.observe(mc, fun.tick, this::recordCheck)) shot("fun-overlap");
+                    if (fun.done) {
+                        funVisuals.verify(mc, this::recordCheck);
+                        finish(failures.isEmpty() ? null : new AssertionError(failures));
+                    }
+                }
                 case 29 -> {
                     one36.client(mc, this::shot);
                     if (one36.done) finish(failures.isEmpty() ? null : new AssertionError(failures));
@@ -536,8 +605,8 @@ public final class WhiteSmokeClient {
                     if (data.balance() + data.paid().size() != size || data.paid().size() != bought) return;
                     if (bought == 0) {
                         check(data.tree().nodes().size() == size && data.tree().nodes().stream().filter(n -> n.major()).count() == (LANMAO ? 1 : MAOFEI ? 4 : 3),
-                                LANMAO ? "Lanmao 15 minor + 1 major" : MAOFEI ? "Maofei 16 minor + 4 major" : "Bingtang 15 minor + 3 major");
-                        shot(LANMAO ? "lanmao-traces" : MAOFEI ? "maofei-traces" : "bingtang-traces");
+                                FUN ? "Fun10156 15 minor + 3 major" : LANMAO ? "Lanmao 15 minor + 1 major" : MAOFEI ? "Maofei 16 minor + 4 major" : "Bingtang 15 minor + 3 major");
+                        shot(FUN ? "fun-traces" : LANMAO ? "lanmao-traces" : MAOFEI ? "maofei-traces" : "bingtang-traces");
                     } else {
                         var previous = data.tree().nodes().get(bought - 1);
                         check(data.paid().containsKey(previous.id()), "purchased " + previous.id());
@@ -546,6 +615,13 @@ public final class WhiteSmokeClient {
                         var node = data.tree().nodes().get(bought++);
                         PacketDistributor.sendToServer(new TracePackets.Change(data.role(), data.revision(), node.id(), false));
                     } else {
+                        if (FUN) {
+                            shot("fun-full");
+                            page.onClose();
+                            ticks = 0;
+                            stage = 36;
+                            return;
+                        }
                         if (LANMAO) {
                             shot("lanmao-full");
                             page.onClose();
@@ -705,6 +781,7 @@ public final class WhiteSmokeClient {
         stage = -1;
         if (STRATEGIES) mc.getSoundManager().removeListener(strategies);
         maofei.restoreRange(mc);
+        if (reaper != null) reaper.close();
         if (film != null) film.close();
         if (recital != null) recital.close();
         if (bow != null) bow.close();

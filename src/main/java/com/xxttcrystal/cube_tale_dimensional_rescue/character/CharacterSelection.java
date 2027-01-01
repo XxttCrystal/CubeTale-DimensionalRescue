@@ -13,6 +13,8 @@ import com.xxttcrystal.cube_tale_dimensional_rescue.api.Characters;
 import com.xxttcrystal.cube_tale_dimensional_rescue.api.CharacterEligibility;
 import com.xxttcrystal.cube_tale_dimensional_rescue.character.trace.TraceService;
 import com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.Lanmao;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperSkills;
 import com.xxttcrystal.cube_tale_dimensional_rescue.one36.One36;
 import com.xxttcrystal.cube_tale_dimensional_rescue.lanmao.LanmaoSkills;
 import com.xxttcrystal.cube_tale_magic_lib.api.attribute.PlayerAttributeModifiers;
@@ -85,6 +87,9 @@ public final class CharacterSelection {
     private static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DRAGON_EQUIPPED = ATTACHMENTS.register("black_dragon_equipped", () ->
             AttachmentType.builder(() -> false).serialize(Codec.BOOL, Boolean::booleanValue).copyOnDeath().build());
 
+    private static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ECLIPSE_ISSUED = ATTACHMENTS.register("eclipse_issued", () ->
+            AttachmentType.builder(() -> false).serialize(Codec.BOOL, Boolean::booleanValue).copyOnDeath().build());
+
     private CharacterSelection() {}
 
     public static Optional<ResourceLocation> selectedId(Player player) { return state(player).id(); }
@@ -94,6 +99,9 @@ public final class CharacterSelection {
     public static void register(IEventBus bus) {
         ATTACHMENTS.register(bus);
         TraceService.register(bus);
+        for (var skill : ReaperSkills.ORDER)
+            com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
+                    Fun10156::owner, player -> state(player).revision());
         for (var skill : One36.ORDER)
             com.xxttcrystal.cube_tale_magic_lib.api.spell.CharacterSkills.register(skill,
                     One36::owner, player -> state(player).revision());
@@ -192,6 +200,7 @@ public final class CharacterSelection {
             if (!player.getInventory().contains(stack -> stack.is(harp.get()))) grantStacks(player, List.of(harp.toStack()));
             Lanmao.enter(player);
         }
+        if (Characters.FUN.equals(id)) issueEclipse(player, choice);
         if (Characters.ICE.equals(id)) IceCounters.refresh(player);
         if (Characters.STARIVER.equals(id)) StariverPassives.enter(player, !before.initialized());
         if (BlackDragonBoss.ID.equals(id)) {
@@ -205,7 +214,7 @@ public final class CharacterSelection {
             }
         } else if (!before.initialized() && !Characters.EMPTY.equals(id)) {
             if (Characters.BINGTANG.equals(id)) Ampoule.issueMissing(player);
-            else if (!Characters.STARIVER.equals(id) && !Characters.MAOFEI.equals(id)
+            else if (!Characters.FUN.equals(id) && !Characters.STARIVER.equals(id) && !Characters.MAOFEI.equals(id)
                     && !Characters.LANMAO.equals(id)) grantItems(player, choice);
             for (CharacterDefinition.StartingSpell spell : choice.startingSpells()) {
                 try {
@@ -217,6 +226,16 @@ public final class CharacterSelection {
             player.setHealth(player.getMaxHealth());
             if (!Characters.LANMAO.equals(id)) Mana.set(player, Mana.max(player));
         }
+    }
+
+    // Saves from before Eclipse have an initialized character but no weapon. A lost or
+    // traded scythe must not reappear on login, character swaps or respawn.
+    private static void issueEclipse(ServerPlayer player, CharacterDefinition character) {
+        if (player.getData(ECLIPSE_ISSUED)) return;
+        var scythe = character.startingItems().getFirst();
+        if (!player.getInventory().contains(stack -> stack.is(scythe.getItem())))
+            grantStacks(player, List.of(scythe));
+        player.setData(ECLIPSE_ISSUED, true);
     }
 
     private static void grantBlackDragonLoadout(ServerPlayer player, CharacterDefinition character) {
@@ -351,6 +370,7 @@ public final class CharacterSelection {
             if (Characters.LANMAO.equals(selected.get())) Lanmao.restore(player);
             if (Characters.STARIVER.equals(selected.get())) StariverPassives.restore(player);
             if (login && Characters.BINGTANG.equals(selected.get())) Ampoule.migrate(player);
+            if (login && character != null && Characters.FUN.equals(selected.get())) issueEclipse(player, character);
             player.removeData(GATE);
             sendFinished(player);
         } else if (!state(player).dismissed()) {
@@ -420,12 +440,16 @@ public final class CharacterSelection {
         if (Maofei.owner(player)) Maofei.leave(player);
         if (One36.owner(player)) One36.leave(player);
         if (Lanmao.owner(player)) Lanmao.leave(player);
+        if (Fun10156.owner(player)) Fun10156.leave(player);
         if (previous.id().filter(Characters.STARIVER::equals).isPresent()) StariverPassives.leave(player);
         Characters.selected(player).ifPresent(definition -> PlayerAttributeModifiers.remove(player, MODIFIERS,
                 definition.initialAttributes()));
         player.setData(STATE, new State(Optional.empty(), !reset && previous.initialized(), dismiss));
         if (previous.id().filter(Characters.ICE::equals).isPresent()) IceCounters.refresh(player);
-        if (reset) player.removeData(DRAGON_EQUIPPED);
+        if (reset) {
+            player.removeData(DRAGON_EQUIPPED);
+            player.removeData(ECLIPSE_ISSUED);
+        }
         player.removeData(GATE);
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
         Mana.set(player, Mana.get(player));

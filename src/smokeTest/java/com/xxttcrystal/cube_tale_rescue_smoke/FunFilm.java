@@ -128,7 +128,12 @@ final class FunFilm implements SoundEventListener {
         }
         check.accept(cues.stream().anyMatch(s->s.contains(",block.amethyst_block.break,")),"wall impact audio");
         check.accept(frames>1100,"native frames "+frames+" in "+out.getFileName());
-        check.accept(cues.stream().filter(s->s.contains(",block.bell.use,")).count()>=6,"all six bell swings audible");
+        var bells=cues.stream().filter(s->s.contains(",block.bell.use,"))
+                .map(s->Integer.parseInt(s.substring(0,s.indexOf(',')))).toList();
+        check.accept(bells.stream().anyMatch(t->t>=985 && t<1013),"audible bell spawn "+bells);
+        check.accept(bells.stream().filter(t->t>=1013 && t<1280).count()>=6,"all six bell swings audible");
+        check.accept(bells.stream().anyMatch(t->t>=1280),"audible final bell");
+        check.accept(cues.stream().anyMatch(s->s.contains(",entity.player.attack.strong,")),"skill hit confirmation sound");
         return true;
     }
 
@@ -448,12 +453,12 @@ final class FunFilm implements SoundEventListener {
             }
             case 990 -> chain(p,TOLLS,null,false);
             case 1286 -> {
-                double hp=focus.getHealth(), threshold=priorHit(focus);
+                double hp=focus.getHealth();
                 chain(p,TOLLS,new SpellTarget.PositionTarget(HOME.add(0,0,3)),false);
                 serial=7;
                 lastPaid=hp-focus.getHealth();
-                check.accept(Math.abs(lastPaid-Math.max(0,total+peak-threshold))<.02 && total>0,
-                        "last toll "+(total+peak)+" less prior hit "+threshold+", paid "+lastPaid);
+                check.accept(Math.abs(lastPaid-(total+peak))<.02 && total>0,
+                        "last toll "+(total+peak)+", paid "+lastPaid);
             }
         }
         if (t>=EXTRA) switch ((t-EXTRA)%TAKE) {
@@ -467,7 +472,7 @@ final class FunFilm implements SoundEventListener {
             case 39 -> {
                 beforeCut=focus.getHealth();
                 expectedCut=2*Math.max(0,4*p.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                        *ModAttributes.value(p,"spell_power")*ModAttributes.value(p,"dark_power")-priorHit(focus));
+                        *ModAttributes.value(p,"spell_power")*ModAttributes.value(p,"dark_power"));
                 chain(p,SWAP,null,true);
             }
             case 73 -> check.accept(expectedCut>0 && Math.abs(beforeCut-focus.getHealth()-expectedCut)<.02,
@@ -508,11 +513,6 @@ final class FunFilm implements SoundEventListener {
                 serial=beat+1;
             }
         }
-    }
-
-    private static float priorHit(Mob mob) {
-        return mob.invulnerableTime>10
-                ? ((com.xxttcrystal.cube_tale_magic_lib.mixin.combat.LivingDamageFramesAccess)mob).cubeMagic$getLastHurt() : 0;
     }
 
     private void ready(ServerPlayer p) {

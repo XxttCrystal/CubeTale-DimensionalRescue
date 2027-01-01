@@ -57,12 +57,14 @@ public final class ReaperRenderer extends EntityRenderer<Shade> {
         if (!event.getName().equals(MANA)) return;
         var mc = Minecraft.getInstance();
         var p = mc.player;
-        if (p==null || !Fun10156.owner(p) || mc.options.hideGui || p.isSpectator() || !p.isAlive() || mc.getCameraEntity()!=p) return;
+        if (p==null || !Fun10156.owner(p) || mc.options.hideGui || p.isSpectator() || !p.isAlive() || mc.getCameraEntity()!=p) {
+            SpiritMeter.reset();
+            return;
+        }
         var g = event.getGuiGraphics();
-        int x=g.guiWidth()-39, y=(g.guiHeight()-82)/2;
         boolean ghost=Fun10156.ghost(p);
-        int n=ghost ? (Fun10156.energy(p)+19)/20 : Fun10156.spirit(p);
-        int fill= Math.round(n*.76f), color=ghost ? 0xffcdaaff : 0xff65ecc7;
+        var meter=SpiritMeter.render(g,p,ghost);
+        int x=meter.x(), y=meter.y();
         if (ghost && mc.options.getCameraType().isFirstPerson()) {
             // Parallel, translucent wisps stay on the extreme edges of the view, leaving the aim clear.
             double phase=(p.tickCount+event.getPartialTick().getGameTimeDeltaPartialTick(false))*.076;
@@ -72,29 +74,18 @@ public final class ReaperRenderer extends EntityRenderer<Shade> {
                 for (int i=0;i<width;i++) {
                     int u=edge-sign*i;
                     int opacity=(int)(64*Math.pow(1-i/(double)width,2));
-                    g.fillGradient(u,0,u+1,g.guiHeight(),opacity<<24|0x6743b8,opacity<<24|0x3bf8cf);
+                    g.fillGradient(u,0,u+1,g.guiHeight(),opacity<<24|0x241732,opacity<<24|0x123739);
                 }
                 for (int i=0;i<5;i++) {
                     double t=(phase*.13+.2*i+(sign+1)*.053)%1;
                     int u=edge-sign*(int)(width*(.32+.26*Math.sin(phase+2*i)));
                     int v=(int)((1-t)*g.guiHeight());
                     int alpha=(int)(154*Math.sin(t*Math.PI));
-                    g.fillGradient(u,v,u+1,v+15,alpha<<24|0xa995ff,0x00417796);
-                    g.fill(u-1,v+1,u+2,v+2,alpha<<24|0x79f4ef);
+                    g.fillGradient(u,v,u+1,v+15,alpha<<24|0x729697,0x00417796);
+                    g.fill(u-1,v+1,u+2,v+2,alpha<<24|0x73bbb6);
                 }
             }
         }
-        g.fill(x,y,x+12,y+82,0xff181528);
-        g.fill(x+1,y+1,x+11,y+81,0xff88749c);
-        g.fill(x+2,y+2,x+10,y+80,0xff28203e);
-        if (fill>0) {
-            g.fill(x+3,y+79-fill,x+9,y+79,ghost ? 0xff6734ae : 0xff15746e);
-            g.fill(x+4,y+79-fill,x+8,y+79,color);
-            g.fill(x+3,y+79-fill,x+9,y+80-fill,0xffedffff);
-        }
-        for (int i : new int[]{10,25,30,50,75}) g.fill(x+1,y+78-Math.round(.76f*i),x+4,y+79-Math.round(.76f*i),0xffe6c184);
-        g.drawCenteredString(mc.font,Component.translatable(ghost?"fun.energy":"fun.spirit"),x+6,y-12,color);
-        g.drawCenteredString(mc.font,Integer.toString(n),x+6,y+85,color);
         double echo=DeathKnell.echo(p);
         if (echo>=0) {
             var label=Component.translatable("fun.knell.echo",Math.round(echo*10)/10d);

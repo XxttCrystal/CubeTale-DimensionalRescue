@@ -79,7 +79,7 @@ public final class EclipseRenderer {
     }
 
     // The idle wrist and the beginning/end of each attack share a palm and orientation.
-    static final float WRIST_X=.462f, WRIST_Y=-.414f, WRIST_Z=-.886f;
+    static final float WRIST_X=.462f, WRIST_Y=-.556f, WRIST_Z=-.886f;
     static final float WRIST_ROLL=-.177f, WRIST_PITCH=.065f, WRIST_YAW=-.954f;
     static final float GRIP_SCALE=.0286f;
     static final float CARRY_ROLL=.35f, CARRY_YAW=.61f;

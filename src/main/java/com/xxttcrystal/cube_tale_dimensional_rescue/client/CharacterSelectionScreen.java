@@ -427,9 +427,15 @@ final class CharacterSelectionScreen extends Screen {
             boolean percent = modifier.operation() != AttributeModifier.Operation.ADD_VALUE;
             BigDecimal raw = BigDecimal.valueOf(modifier.amount());
             if (percent) raw = raw.movePointRight(2);
+            // Combat Roll exposes recharge speed. The card describes the configured duration.
+            boolean rollDuration=Characters.FUN.equals(selected)
+                    && modifier.attribute().equals(net.combat_roll.api.CombatRoll.Attributes.RECHARGE.entry);
             int sign = raw.signum();
-            String amount = (sign >= 0 ? "+" : "") + raw.stripTrailingZeros().toPlainString() + (percent ? "%" : "");
+            if (rollDuration) raw=BigDecimal.valueOf(
+                    com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156.ROLL_COOLDOWN_PERCENT);
+            String amount = (raw.signum() >= 0 ? "+" : "") + raw.stripTrailingZeros().toPlainString() + (percent ? "%" : "");
             Component attrName = Component.translatable(modifier.attribute().value().getDescriptionId());
+            if (rollDuration) attrName=Component.translatable("fun.roll_duration");
             Component fullLine = text("modifier." + modifier.operation().getSerializedName(), attrName, amount);
 
             String cardSprite = sign > 0 ? "card_attr_pos" : sign < 0 ? "card_attr_neg" : "card_attr_neutral";
@@ -440,7 +446,7 @@ final class CharacterSelectionScreen extends Screen {
             if (row + 16 >= clipTop && row < clipBottom) {
                 RenderSystem.enableBlend();
                 gui.blitSprite(sprite(cardSprite), x, row, BODY_W, 16);
-                gui.blitSprite(sprite(pipSprite), x + 6, row + 4, 7, 7);
+                gui.blitSprite(sprite(rollDuration ? "mod_plus" : pipSprite), x + 6, row + 4, 7, 7);
 
                 String valueTag = switch (modifier.operation()) {
                     case ADD_VALUE -> amount;

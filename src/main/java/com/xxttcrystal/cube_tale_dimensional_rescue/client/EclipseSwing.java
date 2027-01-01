@@ -33,7 +33,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** A left attack drives both views. A vanilla arm swing also happens on right click, mining and Reap. */
+/** Both palms drive one rigid shaft. Melee and the bell use the same cutting stroke. */
 @EventBusSubscriber(modid=DimensionalRescue.MOD_ID,value=Dist.CLIENT)
 public final class EclipseSwing {
     private static final float LIFT=1.8f, FINISH=6.1f, END=11.5f;
@@ -102,72 +102,75 @@ public final class EclipseSwing {
         }
     }
 
-    private record Arm(float yaw,float x,float y,float z) {
-        static Arm at(float t,float h) {
-            var v=Phase.at(t+.38f*smooth(t/1.5f));
-            return new Arm(h*(.51f*v.raised-1.18f*v.across),
-                    -.31416f-1.38f*v.raised+.53f*v.across+.26f*v.settle,
-                    h*(.98f*v.raised-1.98f*v.across),
-                    h*(.641f-.37f*v.raised-.54f*v.across-.23f*v.speed));
+    // Model space has +Y down and -Z forward. The forward hand leads, the rear hand
+    // pulls the butt across the hip. Rotate the shoulders first, then accelerate the edge.
+    private record Arm(float yaw,float x,float y) {
+        static Arm at(float t,float h,boolean lead) {
+            var v=Phase.at(t);
+            float turn=h*(.16f+.38f*v.raised-1.18f*v.across);
+            float roll=h*(.08f+.28f*v.raised-1.10f*v.across);
+            return lead ? new Arm(turn,-1.14f-.36f*v.raised+.48f*v.across-.04f*v.speed,roll-.23f*h)
+                        : new Arm(turn,-.68f-.21f*v.raised+.28f*v.across-.25f*v.speed,roll+.56f*h);
+        }
+        Matrix4f shoulder(float h) {
+            return new Matrix4f().translation(-h*.3125f*Mth.cos(yaw),0,h*.3125f*Mth.sin(yaw))
+                    .rotateY(y).rotateX(x);
+        }
+        Vector3f palm(float h) {
+            return shoulder(h).transformPosition(new Vector3f(0,.54f,0));
         }
         Matrix4f hand(float h) {
-            // PlayerModel.translateToHand followed by ItemInHandLayer. The slim-arm and
-            // crouch offsets are constant, so they stay in the unanimated parent frame.
-            return new Matrix4f().translation(-h*.3125f*Mth.cos(yaw),0,h*.3125f*Mth.sin(yaw))
-                    .rotateZYX(z,y,x).rotateX(-Mth.HALF_PI).rotateY(Mth.PI)
-                    .translate(h/16,.125f,-.625f);
+            return shoulder(h).rotateX(-Mth.HALF_PI).rotateY(Mth.PI).translate(h/16,.125f,-.625f);
         }
     }
 
     public static void pose(Player p,PlayerModel<?> model,float modelAge) {
+        if (!eligible(p)) return;
         float t=age(p,modelAge-p.tickCount);
-        if (t<0 || t>=END) return;
         boolean right=p.getMainArm()==HumanoidArm.RIGHT;
         float h=right?1:-1;
-        Arm a=Arm.at(t,h);
-        float weight=smooth(t/.7f)*smooth((END-t)/1.4f);
+        Arm a=Arm.at(t,h,true), b=Arm.at(t,h,false);
         var hand=right?model.rightArm:model.leftArm;
         var spare=right?model.leftArm:model.rightArm;
-        hand.setRotation(a.x,a.y,a.z);
+        hand.setRotation(a.x,a.y,0);
         model.body.yRot=a.yaw;
         model.rightArm.x=-5*Mth.cos(a.yaw);
         model.rightArm.z=5*Mth.sin(a.yaw);
         model.leftArm.x=-model.rightArm.x;
         model.leftArm.z=-model.rightArm.z;
-        if (p.getOffhandItem().isEmpty()) {
-            spare.xRot=Mth.lerp(weight,spare.xRot,-.25f-.56f*a.yaw*h);
-            spare.zRot=Mth.lerp(weight,spare.zRot,-h*(.31f+.14f*Phase.at(t).speed));
-            spare.yRot=Mth.lerp(weight,spare.yRot,.64f*a.yaw);
-        }
+        if (p.getOffhandItem().isEmpty()) spare.setRotation(b.x,b.y,0);
         model.rightSleeve.copyFrom(model.rightArm);
         model.leftSleeve.copyFrom(model.leftArm);
         model.jacket.copyFrom(model.body);
     }
 
-    private static Matrix4f firstPose(Matrix4f root,float h,float t) {
+    // The shaft is the local Y axis and the inner cutting edge points towards -X.
+    // Solve the frame from the two grip points, so both hands stay on the wood at every angle.
+    private static Matrix4f shaft(Matrix4f root,Vector3f front,Vector3f rear,float h,float scale,boolean first) {
+        var origin=new Vector3f(front).lerp(rear,.48f);
+        var y=new Vector3f(front).sub(rear).normalize();
+        var x=new Vector3f(y).cross(0,first?1:-1,0).normalize().mul(h);
+        var z=new Vector3f(x).cross(y).mul(h);
+        return new Matrix4f(root).translate(origin).mul(new Matrix4f().set(
+                x.x,x.y,x.z,0, y.x,y.y,y.z,0, z.x,z.y,z.z,0, 0,0,0,1))
+                .rotateY((first?.20f:.08f)*h).scale(scale);
+    }
+
+    private static Vector3f firstPalm(float h,float t,boolean lead) {
         var f=Phase.at(t);
-        float lift=f.raised, cut=f.across, contact=f.speed;
-        float scale=Mth.lerp(lift,EclipseRenderer.GRIP_SCALE,.0298f);
-        return new Matrix4f(root)
-                .translate(h*(Mth.lerp(lift,EclipseRenderer.WRIST_X,.742f)-1.066f*cut+.052f*contact),
-                        Mth.lerp(lift,EclipseRenderer.WRIST_Y,-.36f)+.165f*contact+.11f*cut-.154f*f.settle,
-                        Mth.lerp(lift,EclipseRenderer.WRIST_Z,-.962f)-.12f*contact+.07f*cut)
-                .rotateZ(h*(Mth.lerp(lift,EclipseRenderer.WRIST_ROLL,-.325f)+1.57f*cut+.033f*contact))
-                .rotateX(Mth.lerp(lift,EclipseRenderer.WRIST_PITCH,.18f)-.48f*cut-.36f*contact)
-                .rotateY(h*(Mth.lerp(lift,EclipseRenderer.WRIST_YAW,-.43f)-.2f*cut+.33f*contact))
-                .scale(h*scale,scale,scale);
+        float pull=f.raised,cut=f.across,impact=f.speed;
+        return lead ? new Vector3f(h*(.252f+.205f*pull-.65f*cut),-.268f+.088f*pull-.133f*cut,
+                                       -.875f+.082f*pull-.12f*impact-.054f*cut)
+                    : new Vector3f(h*(-.238f+.16f*pull-.115f*cut),-.341f+.066f*pull-.052f*cut,
+                                       -.636f-.035f*pull+.063f*cut);
+    }
+
+    private static Matrix4f firstPose(Matrix4f root,float h,float t) {
+        return shaft(root,firstPalm(h,t,true),firstPalm(h,t,false),h,.048f,true);
     }
 
     private static Matrix4f worldPose(Matrix4f root,float h,float t) {
-        var f=Phase.at(t);
-        // Lock the handle to the palm, then turn the blade about the grip in body space.
-        var palm=Arm.at(t,h).hand(h).transformPosition(new Vector3f(.028f*h,-.124f,.059f));
-        return new Matrix4f(root).translate(palm)
-                .rotateZ(h*(Mth.lerp(f.raised,-EclipseRenderer.CARRY_ROLL,.15f)+.11f*f.speed))
-                .rotateY(h*(1.17f*f.raised-2.62f*f.across+.3f*f.speed))
-                .rotateX(Mth.PI+1.06f*f.raised+.66f*f.across-.04f*f.speed)
-                .rotateY(h*(Mth.lerp(f.raised,EclipseRenderer.CARRY_YAW,-.29f)+.66f*f.across+.36f*f.speed))
-                .scale(h*.060f,.060f,.060f);
+        return shaft(root,Arm.at(t,h,true).palm(h),Arm.at(t,h,false).palm(-h),h,.060f,false);
     }
 
     @SubscribeEvent
@@ -179,17 +182,18 @@ public final class EclipseSwing {
         float t=age(p,event.getPartialTick());
         if (!p.getMainHandItem().is(RescueItems.ECLIPSE_SCYTHE)) return;
         float h=p.getMainArm()==HumanoidArm.RIGHT?1:-1;
-        var root=event.getPoseStack().last().pose();
-        Matrix4f local;
-        if (t<0 || t>=END && p.swinging) {
-            // Keep the original non-attack pose including real equip and item-use animation.
-            local=new Matrix4f().translation(.56f*h,-.52f-.60f*event.getEquipProgress(),-.72f);
-            EclipseRenderer.ordinaryGrip(local,h,event.getSwingProgress());
-        } else local=firstPose(new Matrix4f(),h,t);
-        Matrix4f blade=new Matrix4f(root).mul(local);
-        if (!draw(event.getItemStack(),root,blade,event.getMultiBufferSource(),event.getPackedLight(),
+        var root=new Matrix4f(event.getPoseStack().last().pose());
+        float equip=-.62f*event.getEquipProgress();
+        float cast=t<0 ? Mth.sin(event.getSwingProgress()*Mth.PI) : 0;
+        // Lower both palms and the sampled blade path as a unit, including left-handed play.
+        float raise=equip-.142f+.048f*cast, thrust=-.110f-.15f*cast;
+        root.translate(0,raise,thrust);
+        if (!draw(event.getItemStack(),root,firstPose(root,h,t),event.getMultiBufferSource(),event.getPackedLight(),
                 OverlayTexture.NO_OVERLAY,h,t,true)) return;
-        if (!p.isInvisible()) grip(event,h,local.getTranslation(new Vector3f()));
+        if (!p.isInvisible()) {
+            grip(event,h,firstPalm(h,t,true).add(0,raise,thrust));
+            if (p.getOffhandItem().isEmpty()) grip(event,-h,firstPalm(h,t,false).add(0,raise,thrust));
+        }
         event.setCanceled(true);
     }
 
@@ -233,10 +237,10 @@ public final class EclipseSwing {
 
     static boolean third(Player p,ItemStack stack,Matrix4f hand,MultiBufferSource out,int light,int overlay,float h) {
         float t=age(p,Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
-        if (t<0 || t>=END) return false;
+        if (!eligible(p)) return false;
         // Remove just the current limb's transform. All trail samples then share the same
         // entity scale and camera, even during a pan or a first/third-person switch.
-        Matrix4f root=new Matrix4f(hand).mul(Arm.at(t,h).hand(h).invert());
+        Matrix4f root=new Matrix4f(hand).mul(Arm.at(t,h,true).hand(h).invert());
         return draw(stack,root,worldPose(root,h,t),out,light,overlay,h,t,false);
     }
 

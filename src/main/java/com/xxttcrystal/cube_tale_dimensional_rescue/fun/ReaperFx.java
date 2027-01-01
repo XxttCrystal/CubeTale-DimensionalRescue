@@ -45,25 +45,45 @@ final class ReaperFx {
         if (!target.isAlive() || p.level()!=target.level()) return false;
         if (!(amount>0) && extra.isEmpty()) return false;
         var first = amount>0 ? component(p,amount,exact) : extra.getFirst();
-        return SpellDamage.hurt(target,first.source(),first.amount(),
-                amount>0 ? extra : extra.subList(1,extra.size()),SpellDamage.Invulnerability.RESPECT);
+        boolean accepted = SpellDamage.hurt(target,first.source(),first.amount(),
+                amount>0 ? extra : extra.subList(1,extra.size()),SpellDamage.Invulnerability.IGNORE_AND_GRANT);
+        if (accepted) contact(p,target,exact ? 3 : amount <= attack(p)*power(p)*.31 ? 1 : 2);
+        return accepted;
+    }
+
+    static void contact(ServerPlayer p, LivingEntity victim, int strength) {
+        var at=victim.getBoundingBox().getCenter();
+        ReaperCue.send(p,ReaperCue.Kind.HIT,at,p.getEyePosition(),strength);
+        var rewards=p.getData(Fun10156.LIVE).action;
+        if (rewards!=null && rewards.sounded) return;
+        if (rewards!=null) rewards.sounded=true;
+        SoundEvent sound=switch (strength) {
+            case 1 -> SoundEvents.AMETHYST_CLUSTER_HIT;
+            case 3 -> SoundEvents.GLASS_BREAK;
+            default -> SoundEvents.PLAYER_ATTACK_STRONG;
+        };
+        float pitch=strength==0 ? .92f : strength==1 ? .78f : .68f;
+        float volume=strength==1 ? .42f : .86f;
+        p.serverLevel().playSound(null,at.x,at.y,at.z,sound,SoundSource.PLAYERS,volume,pitch);
+        if (p.distanceToSqr(at)>100) p.playNotifySound(sound,SoundSource.PLAYERS,volume*.7f,pitch);
     }
 
     static boolean execute(ServerPlayer p, LivingEntity target) {
         if (!target.isAlive() || target.isSpectator() || target instanceof ServerPlayer s && s.isCreative()) return false;
-        var killer = target==p ? null : p;
-        var source = new ClassifiedDamageSource(target.damageSources().genericKill().typeHolder(),killer,killer,null,null) {
+        var source = new ClassifiedDamageSource(target.damageSources().genericKill().typeHolder(),p,p,null,null) {
             @Override public boolean bypassesDodge() { return true; }
         };
-        // A forced execution has no meaningful larger-hit delta. A battle debt is self-inflicted.
-        if (target != p && target.invulnerableTime > 10) return false;
-        target.hurt(source,Float.MAX_VALUE);
+        SpellDamage.hurt(target,source,Float.MAX_VALUE,SpellDamage.Invulnerability.IGNORE_AND_GRANT);
         return !target.isAlive();
     }
 
     static void move(LivingEntity e, Vec3 to) {
-        if (e instanceof ServerPlayer player) player.connection.teleport(to.x,to.y,to.z,e.getYRot(),e.getXRot());
-        else e.teleportTo(to.x,to.y,to.z);
+        if (e instanceof ServerPlayer player) {
+            player.connection.teleport(to.x,to.y,to.z,e.getYRot(),e.getXRot());
+            // The connection restores firstGood after Player.doTick. Keep server-side corrections
+            // (notably the 48-block ghost leash) even before the client acknowledges the teleport.
+            player.connection.resetPosition();
+        } else e.teleportTo(to.x,to.y,to.z);
         e.fallDistance = 0;
     }
     static void motion(LivingEntity e, Vec3 v) {
@@ -73,6 +93,7 @@ final class ReaperFx {
     }
     static void sound(ServerPlayer p,Vec3 at,SoundEvent sound,float pitch) {
         p.serverLevel().playSound(null,at.x,at.y,at.z,sound,SoundSource.PLAYERS,.85f,pitch);
+        if (p.distanceToSqr(at)>=16*16) p.playNotifySound(sound,SoundSource.PLAYERS,.48f,pitch);
     }
     static void bloom(ServerPlayer p,ReaperCue.Kind kind,Vec3 at) {
         ReaperCue.at(p,kind,at);

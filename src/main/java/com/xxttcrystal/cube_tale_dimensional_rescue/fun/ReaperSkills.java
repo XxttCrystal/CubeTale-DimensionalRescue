@@ -88,7 +88,7 @@ public final class ReaperSkills {
         }
         @Override public List<SpellIndicator.Placed> previewAreas(LivingEntity caster, SpellTarget target, int form) {
             if (this == PASSAGE.get() && target instanceof SpellTarget.PositionTarget at)
-                return List.of(new SpellIndicator.Placed(SpellIndicator.ring(SpellIndicator.Anchor.TARGET,4,0xA058DFC7),at.pos()));
+                return List.of(new SpellIndicator.Placed(SpellIndicator.ring(SpellIndicator.Anchor.TARGET,4,0xFA80FFE1),at.pos()));
             if (this == KNELL.get()) {
                 // The field stays where it was opened. Once active, show only the next attack.
                 var area=switch (target) {
@@ -111,9 +111,7 @@ public final class ReaperSkills {
             if (ctx.chain()==null && this != SOUL.get() || ghost(p) && this != GHOST.get())
                 return CastResult.fail(CastFailure.SPELL_REJECTED);
             if (stage == 0) {
-                if (this == KNELL.get() && DeathKnell.used(p)>=2) return CastResult.fail(CastFailure.SPELL_REJECTED,
-                        Component.translatable("fun.knell.exhausted"));
-                if (spirit(p) < cost) return CastResult.fail(CastFailure.SPELL_REJECTED,Component.translatable("fun.spirit.low",cost));
+                if (!canPay(p,cost)) return CastResult.fail(CastFailure.SPELL_REJECTED,Component.translatable("fun.spirit.low",cost));
                 if ((this==SOUL.get() || this==MIRROR.get()) && !ReaperFx.enemy(p,ctx.targetEntity()))
                     return CastResult.fail(CastFailure.NO_TARGET);
             } else if (this==GHOST.get() && (life.body == null || !life.body.isAlive())
@@ -128,7 +126,7 @@ public final class ReaperSkills {
             return CastResult.success();
         }
         @Override public boolean canContinue(SpellCastContext ctx) {
-            return ctx.caster() instanceof ServerPlayer p && owner(p) && (stage(ctx)>0 || spirit(p)>=cost);
+            return ctx.caster() instanceof ServerPlayer p && owner(p) && (stage(ctx)>0 || canPay(p,cost));
         }
         @Override public void onChantStart(SpellCastContext ctx) {
             if (this==PASSAGE.get() && stage(ctx)==0 && ctx.caster() instanceof ServerPlayer p)
@@ -136,9 +134,12 @@ public final class ReaperSkills {
         }
         @Override public void onResolve(SpellCastContext ctx) {
             ServerPlayer p = (ServerPlayer)ctx.caster();
+            Fun10156.action(p, () -> resolve(p,ctx));
+        }
+        private void resolve(ServerPlayer p, SpellCastContext ctx) {
             Life life = p.getData(LIVE);
             int stage = stage(ctx);
-            if (stage == 0 && this != GHOST.get()) change(p,-cost);
+            if (stage == 0 && this != GHOST.get()) spendSpirit(p,cost);
             if (this == GHOST.get()) {
                 if (stage == 0) start(p,life);
                 else finish(p,true,true);

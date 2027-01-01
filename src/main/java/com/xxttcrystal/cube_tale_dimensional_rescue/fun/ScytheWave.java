@@ -56,7 +56,7 @@ public final class ScytheWave extends Projectile {
                 || ActionRestrictions.stunned(p) || p.getCooldowns().isOnCooldown(stack.getItem())
                 || !(speed>0 && range>0 && radius>0 && wideRadius>radius) || !Double.isFinite(speed+range+wideRadius)) return false;
         boolean ghost = Fun10156.ghost(p), strong = !ghost && p.isShiftKeyDown();
-        if (ghost && Fun10156.energy(p)<60 || strong && Fun10156.spirit(p)<10) return false;
+        if (ghost && Fun10156.energy(p)<60 || strong && !Fun10156.canPay(p,10)) return false;
         var wave = new ScytheWave(TYPE.get(),p.level());
         wave.setOwner(p);
         wave.setPos(p.getEyePosition().add(0,-.26,0));
@@ -73,7 +73,7 @@ public final class ScytheWave extends Projectile {
             return false;
         }
         if (ghost) Fun10156.spendWave(p);
-        if (strong) Fun10156.change(p,-10);
+        if (strong) Fun10156.spendSpirit(p,10);
         p.getCooldowns().addCooldown(stack.getItem(),ghost ? 4 : Math.max(1,(int)Math.ceil(p.getCurrentItemAttackStrengthDelay())));
         ReaperFx.sound(p,p.position(),SoundEvents.PLAYER_ATTACK_SWEEP,strong?.55f:.9f);
         return true;
@@ -92,6 +92,7 @@ public final class ScytheWave extends Projectile {
         discard();
     }
 
+    private final Fun10156.Rewards rewards=new Fun10156.Rewards();
     @Override public void tick() {
         super.tick();
         if (level().isClientSide) { setPos(position().add(getDeltaMovement())); return; }
@@ -99,6 +100,9 @@ public final class ScytheWave extends Projectile {
             discard();
             return;
         }
+        Fun10156.action(p,rewards,() -> advance(p));
+    }
+    private void advance(ServerPlayer p) {
         if (tickCount>200 || remaining<=0) { finish(p,position(),false); return; }
         ProjectileCombat.enforceVelocityLimit(this);
         Vec3 from=position(), velocity=getDeltaMovement();
@@ -122,9 +126,10 @@ public final class ScytheWave extends Projectile {
             if (!touched.add(mob.getUUID()) || EventHooks.onProjectileImpact(this,new EntityHitResult(mob,hit.point))) continue;
             var source=DamageHelper.source(level(),spectral()?ModDamageTypes.DARK:DamageTypes.INDIRECT_MAGIC,
                     null,this,p,null,ProjectileCombat.snapshot(this));
-            if (SpellDamage.hurt(mob,source,AttributeMath.amount(damage),SpellDamage.Invulnerability.RESPECT)) {
+            if (SpellDamage.hurt(mob,source,AttributeMath.amount(damage),SpellDamage.Invulnerability.IGNORE_AND_GRANT)) {
                 ReaperCue.send(p,ReaperCue.Kind.IMPACT,hit.point,mob.getBoundingBox().getCenter(),entityData.get(MODE));
-                if (!strong() && !spectral()) Fun10156.change(p,2);
+                ReaperFx.contact(p,mob,1);
+                if (!strong() && !spectral()) Fun10156.reward(p,false);
             }
             if (!strong()) {
                 // Contact has its own flash. Give a blocked hit audible feedback as well.

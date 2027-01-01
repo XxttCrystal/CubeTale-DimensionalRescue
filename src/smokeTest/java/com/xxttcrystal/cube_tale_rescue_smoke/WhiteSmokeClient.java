@@ -330,7 +330,11 @@ public final class WhiteSmokeClient {
                     if (BINGTANG && ticks == 18) { shot("selection-preview"); dossier(STRATEGIES ? 3 : 6); }
                     if (STRATEGIES && ticks == 21) { shot("selection-fifth"); dossier(3); }
                     if (ticks < (STRATEGIES ? 24 : 20)) return;
-                    shot("selection-starter");
+                    if (FUN) {
+                        if (ticks==20) { shot("selection-starter"); dossier(11); }
+                        if (ticks<25) return;
+                        shot("selection-roll");
+                    } else shot("selection-starter");
                     mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                             .filter(b -> b.getMessage().getContents() instanceof TranslatableContents c && c.getKey().endsWith(".confirm"))
                             .findFirst().orElseThrow().onPress();

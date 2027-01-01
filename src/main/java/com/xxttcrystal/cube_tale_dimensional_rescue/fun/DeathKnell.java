@@ -1,13 +1,9 @@
 package com.xxttcrystal.cube_tale_dimensional_rescue.fun;
 
-import com.mojang.serialization.Codec;
 import com.xxttcrystal.cube_tale_magic_lib.api.spell.*;
 import com.xxttcrystal.cube_tale_magic_lib.spell.SpellPipeline;
 import java.util.*;
 import java.util.function.Supplier;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
@@ -17,7 +13,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import static com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156.*;
@@ -26,14 +21,9 @@ public final class DeathKnell {
     private record Loss(long tick, double hp) {}
     private static final Supplier<AttachmentType<Deque<Loss>>> HISTORY = TYPES.register("fun_loss", () ->
             AttachmentType.<Deque<Loss>>builder(() -> new ArrayDeque<>()).build());
-    private static final Supplier<AttachmentType<Integer>> USED = TYPES.register("fun_battles", () ->
-            AttachmentType.builder(() -> 0).serialize(Codec.intRange(0,2)).copyOnDeath()
-                    .sync((h,v) -> h == v, ByteBufCodecs.VAR_INT).build());
     // Static centre is sent once per activation. A projectile advances its entire physics step every fifth tick.
     private static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> AREA = TYPES.register("fun_silence", () ->
             AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag()).sync(ByteBufCodecs.COMPOUND_TAG).build());
-    private static final Supplier<AttachmentType<Long>> DUE = TYPES.register("fun_last_debt", () ->
-            AttachmentType.builder(() -> 0L).serialize(Codec.LONG).build());
     private static final Supplier<AttachmentType<Double>> ECHO = TYPES.register("fun_echo", () ->
             AttachmentType.builder(() -> -1d).sync((h,v) -> h == v,ByteBufCodecs.DOUBLE).build());
     public static double echo(Player p) { return Objects.requireNonNullElse(p.getExistingDataOrNull(ECHO), -1d); }
@@ -44,8 +34,6 @@ public final class DeathKnell {
     private final List<LivingEntity> locked = new ArrayList<>(4);
     private final double[] echoes = new double[6];
     private int strikes, lastPulse;
-    public static int used(Player p) { return Objects.requireNonNullElse(p.getExistingDataOrNull(USED),0); }
-
     DeathKnell(ServerPlayer p) {
         var life = p.getData(LIVE);
         if (life.field!=null) life.field.clearField(p);
@@ -56,27 +44,16 @@ public final class DeathKnell {
         area.putDouble("y",center.y);
         area.putDouble("z",center.z);
         p.setData(AREA,area);
-        p.setData(USED,used(p)+1);
-        if (used(p)==2) p.setData(DUE,started+400);
         ReaperCue.at(p,ReaperCue.Kind.OPEN,center);
-        ReaperFx.sound(p,center,SoundEvents.BELL_RESONATE,.6f);
+        bell(p,center,.62f);
+    }
+    private static void bell(ServerPlayer p,Vec3 at,float pitch) {
+        // The resonance has a slow attack. Layer a strike at spawn and keep the caster in earshot.
+        ReaperFx.sound(p,at,SoundEvents.BELL_BLOCK,pitch);
+        ReaperFx.sound(p,at,SoundEvents.BELL_RESONATE,pitch+.11f);
     }
     static void register() {
         NeoForge.EVENT_BUS.addListener(DeathKnell::slow);
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(
-                Commands.literal("dimensionalrescue").requires(s -> s.hasPermission(2))
-                        .then(Commands.literal("resetknell").then(Commands.argument("players",EntityArgument.players()).executes(ctx -> {
-                            int count=0;
-                            for (var player : EntityArgument.getPlayers(ctx,"players")) {
-                                var life = player.getExistingDataOrNull(LIVE);
-                                if (life!=null && life.bell!=null || player.hasData(DUE)) continue;
-                                player.setData(USED,0);
-                                count++;
-                            }
-                            int updated = count;
-                            ctx.getSource().sendSuccess(() -> Component.translatable("fun.knell.reset",updated),true);
-                            return count;
-                        })))));
     }
 
     private static boolean hostile(Player p,Projectile shot) {
@@ -158,6 +135,7 @@ public final class DeathKnell {
         double attack = ReaperFx.attack(p);
         double recorded = Math.min(8*attack,.6*mobs.stream().mapToDouble(this::recent).max().orElse(0));
         echoes[strikes++] = recorded;
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         ReaperFx.arc(p,ReaperCue.Kind.SLASH,from,end,strikes);
         ReaperFx.sound(p,from,SoundEvents.BELL_BLOCK, .65f+.09f*strikes);
         double damage = (3*attack+recorded)*ReaperFx.power(p);
@@ -175,11 +153,10 @@ public final class DeathKnell {
     }
     void last(ServerPlayer p,Vec3 point) {
         double sum = Arrays.stream(echoes).sum()+Arrays.stream(echoes).max().orElse(0);
-        ReaperFx.sound(p,point,SoundEvents.BELL_RESONATE,.55f);
+        bell(p,point,.52f);
         ReaperFx.bloom(p,ReaperCue.Kind.LAST,point);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class,new AABB(point,point).inflate(16),
                 mob -> mob.distanceToSqr(point)<=256 && ReaperFx.damageTarget(p,mob))) strike(p,e,sum,true);
-        if (used(p)==2) p.setData(DUE,now(p));
     }
     void clearField(ServerPlayer p) {
         p.removeData(AREA);
@@ -191,17 +168,8 @@ public final class DeathKnell {
         if (life==null || life.bell!=this) return;
         life.bell=null;
         p.removeData(ECHO);
-        // The seventh toll ends the chain. The first field still lives for its full twenty seconds.
-        if (used(p)==1 && now(p)-started<400) life.field=this;
+        // The seventh toll ends the chain. The field still lives for its full twenty seconds.
+        if (now(p)-started<400) life.field=this;
         else clearField(p);
-        settle(p);
-    }
-
-    // Breaking the chain, leaving the world or changing roles cannot shorten or erase the countdown.
-    static void settle(ServerPlayer p) {
-        Long due = p.getExistingDataOrNull(DUE);
-        if (due == null || now(p)<due) return;
-        p.removeData(DUE);
-        if (p.isAlive()) ReaperFx.execute(p,p);
     }
 }

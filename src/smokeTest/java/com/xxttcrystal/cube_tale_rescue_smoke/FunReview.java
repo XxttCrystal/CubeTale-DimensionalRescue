@@ -42,11 +42,11 @@ final class FunReview {
     private static final BlockPos GRASS=new BlockPos(0,-60,5), WALL=new BlockPos(42,-59,6);
     private static final double DARK=1.30*1.30*1.25;
     private float executionDamage, lineDamage;
-    private int darkHits, transfers, waves, ignoredFrames;
+    private int darkHits, transfers, waves, respectedFrames;
 
     void noteHit(SpellDamage.InvulnerabilityEvent event) {
         if (!(event.source().getEntity() instanceof ServerPlayer p) || !owner(p)) return;
-        if (event.policy()!=SpellDamage.Invulnerability.RESPECT) ignoredFrames++;
+        if (event.policy()==SpellDamage.Invulnerability.RESPECT) respectedFrames++;
         if (event.source().getDirectEntity() instanceof ScytheWave) waves++;
         else if (event.source().is(ModDamageTypes.TRUE)) transfers++;
         else if (event.source().is(ModDamageTypes.DARK)) darkHits++;
@@ -211,10 +211,18 @@ final class FunReview {
                 eq(ModAttributes.value(p,"dodge_chance"),.2,"evasion traces");
                 ok(!SpellCaster.castChain(p,RECALL,CastSource.PLAYER).succeeded(),"below 30 ghost denied");
                 int before=spirit(p);
-                target=add(p,1,4);
+                target=add(p,.3,1.9);
+                p.setOnGround(true);
+                var recharge=net.combat_roll.api.CombatRoll.Attributes.RECHARGE.entry;
+                eq(p.getAttributeBaseValue(recharge)/p.getAttributeValue(recharge),1.15,"roll duration +15 percent");
+                var sweep=add(p,1,1.9);
+                target.hurt(p.damageSources().generic(),40);
+                sweep.hurt(p.damageSources().generic(),40);
                 p.attack(target);
-                ok(target.getHealth()<500 && p.getMainHandItem().getDamageValue()==0,"real melee hit, Eclipse undamaged");
-                eq(spirit(p),before+2,"melee +2");
+                ok(sweep.getHealth()<460,"sweeping melee hits through frames");
+                sweep.discard();
+                ok(target.getHealth()<460 && p.getMainHandItem().getDamageValue()==0,"real melee hit, Eclipse undamaged");
+                eq(spirit(p),before+2,"melee +2 once for two victims");
                 target.invulnerableTime=0;
                 target.hurt(p.damageSources().playerAttack(p),800);
                 eq(spirit(p),before+14,"kill additional ten");
@@ -294,7 +302,10 @@ final class FunReview {
                 frame="fun-ghost";
             }
             case 38 -> p.connection.teleport(.5,-59,-53.5,0,0);
-            case 40 -> ok(p.distanceToSqr(HOME)<=48*48 && p.distanceToSqr(HOME)>47*47,"leash limited to 48");
+            case 40 -> {
+                double distance=p.distanceTo(shade(p,Shade.BODY));
+                ok(distance<=48 && distance>47,"leash limited to 48, actual "+distance+" at "+p.position());
+            }
             case 41 -> {
                 eq(energy(p),1940,"exact ghost drain");
                 eq(p.getAbilities().getFlyingSpeed()/flyingSpeed,1.97,"remaining energy scales flight");
@@ -334,17 +345,17 @@ final class FunReview {
                 soul.invulnerableTime=0;
                 soul.hurt(DamageHelper.source(p.level(),ModDamageTypes.LIGHT,null,p,p,null),10);
                 eq(soul.getHealth(),95,"light and magic stack");
-                eq(target.getHealth(),497,"three over two transfers only the larger-hit delta");
+                eq(target.getHealth(),495,"second soul transfer is paid in full");
                 soul.invulnerableTime=0;
                 soul.hurt(p.damageSources().playerAttack(p),5);
-                eq(target.getHealth(),497,"smaller transfer blocked by owner frames");
+                eq(target.getHealth(),494,"smaller transfer ignores owner frames");
                 ok(target.invulnerableTime>10,"protected owner retains frames");
                 soul.invulnerableTime=0;
                 soul.hurt(p.damageSources().mobAttack(target),10);
                 eq(soul.getHealth(),90,"owner hit doubled");
                 target.invulnerableTime=0;
                 target.hurt(p.damageSources().playerAttack(p),10);
-                eq(target.getHealth(),484,"30 percent bonus");
+                eq(target.getHealth(),481,"30 percent bonus");
                 frame=null;
             }
             case 45 -> {
@@ -363,7 +374,7 @@ final class FunReview {
                 target.teleportTo(.5,-60,17.5);
             }
             case 66 -> {
-                eq(target.getHealth(),462.75,"break transfers quarter");
+                eq(target.getHealth(),459.75,"break transfers quarter");
                 ok(Math.abs(target.getZ()-11.5)<.3 && target.hasEffect(ContentEffects.STUN),"midpoint and forced stun");
                 eq(target.getAttributeValue(Attributes.MOVEMENT_SPEED),target.getAttributeBaseValue(Attributes.MOVEMENT_SPEED),"slow removed");
                 clear();
@@ -384,8 +395,8 @@ final class FunReview {
                 p.level().removeBlock(GRASS.south(),false);
                 ok(spirit(p)>=50 && spirit(p)<=51,"soul and passage cost 25 spirit each "+spirit(p));
                 ok(target.distanceTo(p)<3 && target.getHealth()<475,"carried and struck");
-                eq(target.getHealth(),475-(p.getAttributeValue(Attributes.ATTACK_DAMAGE)*2.6*1.69-25)*1.25,
-                        "arrival hit respects the carried soul break threshold");
+                eq(target.getHealth(),475-(p.getAttributeValue(Attributes.ATTACK_DAMAGE)*2.6*1.69)*1.25,
+                        "arrival hit stacks with full soul break");
                 ok(target.getEffect(ContentEffects.STUN)!=null && target.getEffect(ContentEffects.STUN).getDuration()<=40,"only arrival stun");
                 ok(p.hasEffect(MobEffects.DAMAGE_BOOST) && p.hasEffect(MobEffects.DIG_SPEED),"arrival buffs");
                 ok(p.getEffect(MobEffects.DAMAGE_BOOST).getAmplifier()==2 &&
@@ -425,23 +436,23 @@ final class FunReview {
                 eq(shade(p,Shade.MIRROR).getZ(),10.5,"symmetric image");
                 ok(!crossingEnemy.isAlive(),"death line executed the other enemy at 15 HP");
                 ok(!extra.isAlive(),"two executions in the same pulse");
-                ok(guarded.isAlive() && guarded.getHealth()==13 && guarded.invulnerableTime>10,
-                        "protected enemy not executed or transferred");
+                ok(!guarded.isAlive(),"protected enemy executed through frames");
+                ok(spirit(p)>=85 && spirit(p)<=86,"one kill award for three simultaneous executions "+spirit(p));
                 guarded.discard();
                 crossingEnemy=null;
                 ok(atThreshold.isAlive() && atThreshold.getHealth()<30,
                         "exactly three times attack takes a normal line hit, no execution");
                 atThreshold.discard();
                 eq(lineDamage,10*.6*1.3*1.3*1.25,"death line dark hit on locked target");
-                eq(executionDamage,26,"both remaining HP amounts reach locked target as true damage");
-                eq(target.getHealth(),500-26-10*.6*DARK,"one line and two transfers share pre-hit frames");
+                eq(executionDamage,39,"all remaining HP amounts reach locked target as true damage");
+                eq(target.getHealth(),500-39-10*.6*DARK,"one line and three transfers in full");
                 ok(!SpellCaster.castChain(p,SWAP,CastSource.PLAYER).succeeded(),"early swap denied");
             }
             case 124 -> {
-                eq(target.getHealth(),474-3.6*10*DARK,"line ramps in 20 point steps");
+                eq(target.getHealth(),461-3.6*10*DARK,"line ramps in 20 point steps");
                 hp=target.getHealth();
                 chain(p,SWAP,null);
-                eq(hp-target.getHealth(),(2.5-1.2)*10*DARK,"swap pays delta over the latest line pulse");
+                eq(hp-target.getHealth(),2.5*10*DARK,"full swap after latest line pulse");
                 eq(p.getZ(),10.5,"swap");
                 eq(shade(p,Shade.MIRROR).getZ(),.5,"image switched");
                 move(p,0,10,180,5);
@@ -456,7 +467,7 @@ final class FunReview {
                 ok(p.swinging && p.swingingArm==InteractionHand.MAIN_HAND,"equipped player joins the mirror swing");
                 p.setShiftKeyDown(false);
                 ok(image.isRemoved(),"finishing pose keeps no server mirror");
-                eq(hp-target.getHealth(),2*(4-2.5)*10*DARK,"both cuts independently face the earlier swap");
+                eq(hp-target.getHealth(),8*10*DARK,"both cuts in full after swap");
                 ok(target.invulnerableTime>10 && !target.hurt(p.damageSources().generic(),90),
                         "two cuts leave combined protection for the next attack");
                 ok(SpellCaster.chainCooldown(p,SWAP)>0,"finisher available during swap cooldown");
@@ -472,8 +483,8 @@ final class FunReview {
                 p.setShiftKeyDown(true);
                 chain(p,SWAP,null);
                 p.setShiftKeyDown(false);
-                eq(hp-target.getHealth(),tick==147 ? 8*10*DARK : 0,
-                        tick==147 ? "unprotected target takes both full 400 percent cuts" : "stronger prior hit blocks both cuts");
+                eq(hp-target.getHealth(),8*10*DARK,
+                        tick==147 ? "unprotected target takes both full 400 percent cuts" : "both full cuts after a stronger prior hit");
             }
             case 165 -> {
                 clear();
@@ -522,7 +533,6 @@ final class FunReview {
                             "only current field or attack is previewed for segment "+stage);
                 }
                 chain(p,TOLLS,null);
-                eq(DeathKnell.used(p),1,"first battle use");
                 eq(Mana.get(p),150,"800 mana");
                 eq(spirit(p),0,"100 spirit");
                 for (int i=0;i<3;i++) add(p,-3-i,-1);
@@ -535,7 +545,7 @@ final class FunReview {
             case 271 -> sample=normal.position().subtract(3,0,0);
             case 274 -> guarded.hurt(p.damageSources().generic(),10);
             case 278 -> {
-                eq(guarded.getHealth(),490,"pre-existing frames block the 30 percent pulse");
+                eq(guarded.getHealth(),490-3*DARK,"pre-existing frames allow the 30 percent pulse");
                 eq(extra.getHealth(),500,"fifth and farther targets not locked");
                 frame="fun-saving";
                 ok(!SpellCaster.castChain(p,TOLLS,CastSource.PLAYER).succeeded(),"toll interval respects two seconds");
@@ -581,33 +591,37 @@ final class FunReview {
                 if (tick==347 || tick==427) rear.discard();
                 fresh.discard();
                 if (tick==307) ok(slow.isRemoved(),"slash clears hostile arrow");
-                eq(hp-target.getHealth(),(27+expectedEcho)*DARK,"slash pays delta over field pulse, excludes bell loss");
+                eq(hp-target.getHealth(),(30+expectedEcho)*DARK,"full slash after field pulse, excludes bell loss");
                 frame="fun-sweep";
             }
             case 310 -> frame="fun-edge-near";
             case 313 -> frame="fun-edge";
             case 547 -> {
+                // Six full sweeps now leave less than the last toll. Keep the probe alive for the next pulse.
+                target.heal(200);
                 hp=target.getHealth();
                 move(p,0,0,0,18);
                 var fresh=add(p,2,4);
                 guarded=add(p,-2,4);
                 guarded.hurt(p.damageSources().generic(),200);
                 chain(p,TOLLS,null);
-                eq(hp-target.getHealth(),190-3*1.69,"last true hit pays delta over field pulse");
+                eq(hp-target.getHealth(),190,"last true hit stacks with field pulse");
                 eq(fresh.getHealth(),310,"12 + 80 + 18 and strongest echo twice");
-                eq(guarded.getHealth(),300,"a larger prior attack protects from the last toll");
+                eq(guarded.getHealth(),110,"last toll ignores larger prior attack");
                 ok(SpellCaster.chainCooldown(p,TOLLS)>0,"ultimate cooldown");
                 frame="fun-last";
             }
             case 554 -> frame="fun-ripple";
             case 560 -> {
-                eq(hp-target.getHealth(),190-3*1.69+3*DARK,"field continues after seventh toll");
+                eq(hp-target.getHealth(),190+3*DARK,"field continues after seventh toll");
                 clear();
                 move(p,24,0,0,0);
                 ok(p.getMainHandItem().is(RescueItems.ECLIPSE_SCYTHE),"player holds the selected weapon");
                 fill(p);
                 target=add(p,24,4);
                 rear=add(p,24,7);
+                target.hurt(p.damageSources().generic(),25);
+                rear.hurt(p.damageSources().generic(),25);
                 p.setShiftKeyDown(true);
                 ok(wave(p),"sneak use fires enhanced Eclipse wave");
                 var shot=p.level().getEntitiesOfClass(ScytheWave.class,p.getBoundingBox().inflate(3)).getFirst();
@@ -626,19 +640,20 @@ final class FunReview {
             case 564 -> frame="fun-shot";
             case 572 -> ok(!wave(p),"Eclipse still recovering on tick 12");
             case 573 -> {
-                eq(target.getHealth(),484.5,"strong wave front");
-                eq(rear.getHealth(),484.5,"strong wave through");
+                eq(target.getHealth(),459.5,"strong wave front");
+                eq(rear.getHealth(),459.5,"strong wave through");
                 ok(spirit(p)<=91,"no strong refund");
                 ok(wave(p),"normal wave after one attack interval");
                 eq(p.level().getEntitiesOfClass(ScytheWave.class,p.getBoundingBox().inflate(3)).getFirst().radius(),.5,"normal radius");
                 eq(Mana.get(p),910,"normal mana cost");
             }
             case 588 -> {
-                eq(target.getHealth(),479.5,"normal has no double power");
-                eq(rear.getHealth(),484.5,"normal stops");
+                eq(target.getHealth(),454.5,"normal has no double power");
+                eq(rear.getHealth(),459.5,"normal stops");
                 ok(spirit(p)>=93 && spirit(p)<=94,"normal refund");
                 fill(p);
                 chain(p,RECALL,null);
+                target.hurt(p.damageSources().generic(),30);
                 ok(wave(p),"spectral wave");
                 eq(energy(p),1940,"3 energy");
                 eq(Mana.get(p),950,"free spectral wave");
@@ -646,7 +661,7 @@ final class FunReview {
             case 591 -> ok(!wave(p),"spectral cooldown on tick 3");
             case 592 -> ok(!p.getCooldowns().isOnCooldown(RescueItems.ECLIPSE_SCYTHE.get()),"ghost 4 tick recovery");
             case 596 -> {
-                eq(target.getHealth(),479.5-7*1.65,"ghost 70 percent dark");
+                eq(target.getHealth(),424.5-7*1.65,"ghost 70 percent dark");
                 chain(p,RECALL,null);
                 ok(p.getMainHandItem().is(RescueItems.ECLIPSE_SCYTHE) && p.getMainHandItem().getDamageValue()==0,
                         "no durability loss after all three attacks");
@@ -687,7 +702,7 @@ final class FunReview {
                 target.teleportTo(24.5,-60,32.5);
             }
             case 601 -> {
-                eq(target.getHealth(),475.5,"escape damage only pays excess over allied transfer");
+                eq(target.getHealth(),473.5,"escape stacks with allied transfer");
                 clear();
             }
             case 602 -> {
@@ -723,30 +738,19 @@ final class FunReview {
                 p.removeEffect(MobEffects.DIG_SPEED);
                 fill(p);
                 chain(p,TOLLS,null);
-                ok(p.isAlive() && DeathKnell.used(p)==2,"second starts alive");
-                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2),
-                        "dimensionalrescue resetknell "+p.getScoreboardName());
-                eq(DeathKnell.used(p),2,"no reset during cast");
+                ok(p.isAlive(),"second cast accepted");
             }
             case 638,641 -> {
                 var ally=guest.player();
                 fill(ally);
                 chain(ally,TOLLS,null);
-                eq(DeathKnell.used(ally),1,"separate battle counter");
                 SpellPipeline.cancelCharacterChain(ally,TOLLS,CastEndReason.INTERRUPTED_CONDITION);
-            }
-            case 639 -> {
-                var ally=guest.player();
-                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2),
-                        "dimensionalrescue resetknell "+ally.getScoreboardName());
-                eq(DeathKnell.used(ally),0,"operator can reset between casts");
-                eq(DeathKnell.used(p),2,"reset scoped to target");
             }
             case 644 -> {
                 var ally=guest.player();
                 fill(ally);
                 chain(ally,TOLLS,null);
-                eq(DeathKnell.used(ally),2,"second cast on peer");
+                ok(ally.isAlive(),"third activation allowed without operator reset");
             }
             case 646 -> {
                 var hero=guest.player();
@@ -850,7 +854,7 @@ final class FunReview {
                 ok(wave(p),"normal wave into existing hurt protection");
             }
             case 806 -> {
-                eq(guarded.getHealth(),480,"a 50 percent wave does not bypass protection");
+                eq(guarded.getHealth(),475,"a 50 percent wave bypasses protection");
                 guarded.discard();
             }
             case 813 -> {
@@ -866,14 +870,14 @@ final class FunReview {
             case 820 -> target.hurt(p.damageSources().generic(),100);
             case 824 -> {
                 ok(!guarded.isAlive(),"unprotected victim executed");
-                eq(target.getHealth(),900,"stronger prior attack blocks line and transfer independently");
+                eq(target.getHealth(),878-6*DARK,"line and transfer paid over stronger hit");
                 eq(extra.getHealth(),500-6*DARK,"another victim starts at 60 percent");
                 extra.teleportTo(48.5,-60,2.5);
             }
-            case 834 -> eq(target.getHealth(),900-6*DARK,"blocked line did not advance streak");
+            case 834 -> eq(target.getHealth(),878-14*DARK,"full line advances streak");
             case 868 -> extra.teleportTo(42.5,-60,2.5);
             case 874 -> eq(extra.getHealth(),500-12*DARK,"two seconds away resets only that victim");
-            case 904 -> eq(target.getHealth(),900-98*DARK,"death line ramps to and stays at 160 percent");
+            case 904 -> eq(target.getHealth(),878-114*DARK,"death line ramps to and stays at 160 percent");
             case 935 -> {
                 ok(reprieve(p)>0,"original reprieve still cooling down");
                 Fun10156.refresh(p);
@@ -938,8 +942,8 @@ final class FunReview {
             case 924 -> {
                 var ally=guest.player();
                 chain(ally,TOLLS,new SpellTarget.PositionTarget(ally.position()));
-                ok(!ally.isAlive(),"seventh of second cast forces death");
-                ok(p.isAlive(),"only the caster dies");
+                ok(ally.isAlive(),"third activation ends without killing the caster");
+                ok(p.isAlive(),"another field remains active");
             }
             case 926 -> {
                 p.getScoreboard().removePlayerTeam(party);
@@ -948,12 +952,67 @@ final class FunReview {
                 guest=null;
             }
             case 1035 -> ok(p.isAlive(),"alive before 20 seconds");
-            case 1036,1037,1038 -> {
-                if (p.isAlive() && tick<1038) return;
-                ok(!p.isAlive(),"second timeout forces death");
+            case 1038 -> {
+                ok(p.isAlive(),"second activation times out without killing the caster");
+                Fun10156.leave(p);
+                SpellCaster.clearCooldowns(p);
+                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                move(p,42,0,0,0);
+                Mana.set(p,900);
+                eq(spirit(p),0,"creative starts without spirit");
+                chain(p,RECALL,null);
+                eq(energy(p),2000,"creative ghost gets independent full energy");
+                chain(p,RECALL,null);
+                eq(spirit(p),0,"creative recall never mints spirit");
+                p.setShiftKeyDown(true);
+                ok(wave(p),"creative strong wave without spirit");
+                p.setShiftKeyDown(false);
+                target=add(p,42,6);
+                castSoul(p,target);
+                chain(p,SWAP,SpellTarget.EntityTarget.of(target));
+                p.setShiftKeyDown(true);
+                chain(p,SWAP,null);
+                p.setShiftKeyDown(false);
+                chain(p,TOLLS,null);
+                eq(spirit(p),0,"zero-spirit creative activations");
+                SpellPipeline.cancelCharacterChain(p,TOLLS,CastEndReason.INTERRUPTED_CONDITION);
+                clear();
+                Fun10156.leave(p);
+                charge(p,32);
+                SpellCaster.clearCooldowns(p);
+                chain(p,RECALL,null);
+                eq(spirit(p),32,"creative ghost preserves existing spirit");
+                chain(p,RECALL,null);
+                chain(p,RETURN,null);
+            }
+            case 1055 -> {
+                ok(p.getZ()>23,"creative passage finished channel");
+                eq(spirit(p),32,"creative passage and recall preserve spirit");
+                chain(p,RETURN,null);
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                p.removeEffect(MobEffects.DAMAGE_BOOST);
+                p.removeEffect(MobEffects.DIG_SPEED);
+                move(p,42,0,0,0);
+                p.getCooldowns().removeCooldown(RescueItems.ECLIPSE_SCYTHE.get());
+                target=add(p,42,4);
+                rear=add(p,42,8);
+                target.setHealth(2);
+                rear.setHealth(2);
+                p.setShiftKeyDown(true);
+                ok(wave(p),"survival piercing wave after leaving creative");
+                p.setShiftKeyDown(false);
+                eq(spirit(p),22,"survival fee restored");
+            }
+            case 1066 -> {
+                ok(!target.isAlive() && !rear.isAlive(),"same wave kills on separate ticks");
+                eq(spirit(p),33,"one kill refund plus natural regeneration for a piercing wave");
+                clear();
+            }
+            // Wait until the last two piercing shots have reached their 20-block range.
+            case 1082 -> {
                 ok(darkHits>20 && transfers>=5 && waves>=4,"real contacts sampled: dark "+darkHits+
                         ", true "+transfers+", waves "+waves);
-                eq(ignoredFrames,0,"no Fun attack asks to skip existing invulnerability");
+                eq(respectedFrames,0,"all Fun spells and waves bypass existing hurt cooldown");
                 done=true;
             }
         }

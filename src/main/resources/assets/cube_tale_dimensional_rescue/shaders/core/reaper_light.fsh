@@ -235,6 +235,27 @@ void main() {
         vec3 shade=mix(vec3(.026,.018,.092),vec3(.18,.084,.275),.71*fold+.16*tide);
         float rim=smoothstep(.67,.91,r);
         f=vec4(shade,(.44+.21*rim+.12*fold)*(1.-smoothstep(.96,1.,r)));
+    } else if (kind==22) {
+        // Drifting hollow faces in a dark mist. UV height grows from the ragged hem upwards.
+        float drift = .17*sin(7.*y+13.*t)+.08*cos(11.*y-19.*t);
+        float side = abs(p.x+drift*(1.-y));
+        float wisps = .5+.5*sin(17.*p.x+3.*sin(7.*y+17.*t)+11.*t);
+        float hem = .06+.19*wisps;
+        float hood = length(vec2(side*1.3,(y-.68)*3.15));
+        float body = (1.-smoothstep(.33,.80,side))*smoothstep(hem,hem+.28,y)
+                     *(1.-smoothstep(.6,.87,y));
+        float face = 1.-smoothstep(.35,.70,hood);
+        float socket = length(vec2((side-.18)*8.,(y-.71)*17.));
+        float eyes = 1.-smoothstep(.33,.95,socket);
+        float opening = 1.-smoothstep(.38,.96,length(vec2(side*8.,(y-.60)*14.)));
+        vec3 ink = mix(tint.rgb*.21,tint.rgb,.65*wisps+.25*y);
+        ink = mix(ink,vec3(.018,.022,.064),max(face,opening));
+        f = vec4(mix(ink,vec3(.54,1.,.91),eyes),
+                 max(.76*body,1.-smoothstep(.54,.92,hood)));
+    } else if (kind==23) {
+        float fold=sin(18.*y+sin(11.*x-8.*t)*2.+17.*t);
+        float fray=smoothstep(.05,.31,x)*(1.-smoothstep(.53+.12*fold,1.,x));
+        f=vec4(tint.rgb*(.80+.21*fold),fray*(1.-smoothstep(.33,1.,abs(p.y)))*.87);
     } else if (kind>=12) {
         f=orbit(kind,x,y,t);
     }

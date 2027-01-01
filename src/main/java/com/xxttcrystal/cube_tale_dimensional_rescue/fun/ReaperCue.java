@@ -16,7 +16,7 @@ public record ReaperCue(ResourceLocation world, int owner, Kind kind, Vec3 from,
         implements CustomPacketPayload {
     public enum Kind {
         SAVE, RELEASE, GHOST, RECALL, IMPACT, EXTRACT, SOUL, BREAK, CHANT, CROSS, BACK,
-        MIRROR, SWAP, REAP, EXECUTE, OPEN, FIELD, LOCK, SLASH, LAST, MELEE, SHATTER, FADE
+        MIRROR, SWAP, REAP, EXECUTE, OPEN, FIELD, LOCK, SLASH, LAST, MELEE, SHATTER, FADE, HIT
     }
     private static final Type<ReaperCue> TYPE = new Type<>(DimensionalRescue.id("reaper_scene"));
     private static final StreamCodec<FriendlyByteBuf,ReaperCue> CODEC = StreamCodec.of((b,m) -> {

@@ -59,10 +59,36 @@ public final class Fun10156 {
     static final Supplier<AttachmentType<Life>> LIVE = TYPES.register("fun_runtime", () -> AttachmentType.builder(Life::new).build());
     private static final String GHOST_SHOT = id("ghost_shot").toString();
     private static final ResourceLocation BUFF = id("spirit_buff"), FLIGHT = id("ghost_flight");
+    // An attack can visit several victims, even on different ticks for a piercing wave.
+    static final class Rewards {
+        boolean hit, kill, sounded;
+    }
+    public static void action(ServerPlayer p, Runnable body) {
+        if (!owner(p)) { body.run(); return; }
+        action(p,new Rewards(),body);
+    }
+    static void action(ServerPlayer p, Rewards rewards, Runnable body) {
+        Life life=p.getData(LIVE);
+        Rewards previous=life.action;
+        life.action=rewards;
+        try { body.run(); }
+        finally { life.action=previous; }
+    }
+    static void reward(ServerPlayer p, boolean kill) {
+        if (ghost(p)) return;
+        var action=p.getData(LIVE).action;
+        if (action!=null) {
+            if (kill ? action.kill : action.hit) return;
+            if (kill) action.kill=true;
+            else action.hit=true;
+        }
+        change(p,kill ? 10 : 2);
+    }
     static final class Life {
+        Rewards action;
         int regen, last = -1;
         long lastDrain;
-        boolean flying;
+        boolean flying, freeGhost;
         float speed;
         Shade body;
         SoulLink link;
@@ -71,6 +97,8 @@ public final class Fun10156 {
         DeathKnell bell, field;
     }
 
+    // Combat Roll accumulates RECHARGE / 20 per tick. A duration multiplier needs its reciprocal.
+    public static final int ROLL_COOLDOWN_PERCENT = 15;
     public static List<Entry> modifiers() {
         var entries = new ArrayList<>(List.of(
                 new Entry(ModAttributes.get("armor_penetration_ratio"), .50, ADD_VALUE),
@@ -78,7 +106,7 @@ public final class Fun10156 {
                 new Entry(ModAttributes.get("max_mana"), 100, ADD_VALUE),
                 new Entry(Attributes.MOVEMENT_SPEED, .15, ADD_MULTIPLIED_BASE),
                 new Entry(ModAttributes.get("dodge_chance"), .13, ADD_VALUE),
-                new Entry(CombatRoll.Attributes.RECHARGE.entry, 1 / 1.15 - 1, ADD_MULTIPLIED_TOTAL),
+                new Entry(CombatRoll.Attributes.RECHARGE.entry, 100d / (100 + ROLL_COOLDOWN_PERCENT) - 1, ADD_MULTIPLIED_TOTAL),
                 new Entry(CombatRoll.Attributes.COUNT.entry, 2, ADD_VALUE),
                 new Entry(ModAttributes.get("magic_damage_resistance"), .3, ADD_VALUE),
                 new Entry(ModAttributes.get("crit_chance"), -1, ADD_MULTIPLIED_TOTAL)));
@@ -96,6 +124,13 @@ public final class Fun10156 {
     public static long reprieve(Player p) { return Math.max(0L,Objects.requireNonNullElse(p.getExistingDataOrNull(REPRIEVE),0L) - now(p)); }
     private static boolean shocked(LivingEntity e) {
         return e instanceof Player p && Objects.requireNonNullElse(p.getExistingDataOrNull(SHOCK), 0L) > now(p);
+    }
+
+    static boolean canPay(ServerPlayer p,int cost) {
+        return p.isCreative() || spirit(p)>=cost;
+    }
+    static void spendSpirit(ServerPlayer p,int cost) {
+        if (!p.isCreative()) change(p,-cost);
     }
 
     static void change(ServerPlayer p, int delta) {
@@ -165,7 +200,7 @@ public final class Fun10156 {
         events.addListener(EventPriority.LOWEST, Fun10156::save);
         events.addListener((LivingDeathConfirmedEvent e) -> {
             if (e.source().getEntity() instanceof ServerPlayer p && owner(p) && IceCombat.hostileHit(p,e.getEntity())
-                    && !(e.getEntity() instanceof Shade)) change(p,10);
+                    && !(e.getEntity() instanceof Shade)) reward(p,true);
             if (e.getEntity() instanceof ServerPlayer p) cleanup(p);
         });
         events.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
@@ -185,9 +220,21 @@ public final class Fun10156 {
                     && shot.getPersistentData().hasUUID(GHOST_SHOT)
                     && p.getUUID().equals(shot.getPersistentData().getUUID(GHOST_SHOT))
                     && DamageClassification.isPhysicalDamage(source);
+            if (melee || ranged) {
+                var target=e.getEntity();
+                int frames=target.invulnerableTime;
+                boolean earn=melee && !ghost(p) && IceCombat.enemy(p,target);
+                target.invulnerableTime=0;
+                e.afterDamage(hit -> {
+                    if (!hit) target.invulnerableTime=frames;
+                    else {
+                        if (earn) reward(p,false);
+                        ReaperFx.contact(p,target,0);
+                    }
+                });
+            }
             if (melee && ghost(p) || ranged)
                 e.setDamage(DamageHelper.retype(e.getEntity(),source,ModDamageTypes.DARK,null),e.getAmount());
-            else if (melee && IceCombat.enemy(p,e.getEntity())) e.afterDamage(hit -> { if (hit) change(p,2); });
         }
         SoulLink.transform(e);
     }
@@ -205,8 +252,6 @@ public final class Fun10156 {
 
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
-        var active = p.getExistingDataOrNull(LIVE);
-        if (active == null || active.bell == null) DeathKnell.settle(p);
         if (!owner(p) || !p.isAlive() || p.isSpectator()) return;
         Life life = p.getData(LIVE);
         p.setTicksFrozen(0);
@@ -222,9 +267,9 @@ public final class Fun10156 {
         else if (++life.regen >= 20) { life.regen = 0; change(p,1); }
         updateStats(p,life);
         if (life.link != null && !life.link.tick(p)) life.link = null;
-        if (life.mirror != null) life.mirror.tick(p);
-        if (life.bell != null) life.bell.tick(p);
-        if (life.bell == null && life.field != null) life.field.tick(p);
+        if (life.mirror != null) action(p,() -> life.mirror.tick(p));
+        if (life.bell != null) action(p,() -> life.bell.tick(p));
+        if (life.bell == null && life.field != null) action(p,() -> life.field.tick(p));
     }
 
     static void start(ServerPlayer p, Life life) {
@@ -233,8 +278,10 @@ public final class Fun10156 {
         life.flying = p.getAbilities().flying;
         life.lastDrain = now(p);
         life.regen = 0;
-        p.setData(ENERGY,spirit(p)*20);
-        p.setData(SPIRIT,0);
+        // Remember the entry mode so a mid-flight mode switch cannot mint a refund.
+        life.freeGhost=p.isCreative();
+        p.setData(ENERGY,life.freeGhost ? 2000 : spirit(p)*20);
+        if (!life.freeGhost) p.setData(SPIRIT,0);
         PlayerAttributeModifiers.apply(p,FLIGHT,AIR);
         p.getAbilities().mayfly = true;
         updateStats(p,life);
@@ -280,6 +327,7 @@ public final class Fun10156 {
         p.noPhysics = p.isSpectator();
         if (returnHome && body.level() == p.level() && p.isAlive()) {
             ReaperCue.send(p,ReaperCue.Kind.RECALL,p.position(),body.position(),0);
+            ReaperFx.sound(p,body.position(),net.minecraft.sounds.SoundEvents.SOUL_ESCAPE.value(),1.17f);
             ReaperFx.move(p,body.position());
         }
         PlayerAttributeModifiers.remove(p,FLIGHT,AIR);
@@ -289,7 +337,7 @@ public final class Fun10156 {
         abilities.setFlyingSpeed(life.speed);
         p.onUpdateAbilities();
         p.fallDistance = 0;
-        if (refund && body.isAlive()) change(p,left/40);
+        if (refund && !life.freeGhost && body.isAlive()) change(p,left/40);
         body.discard();
         updateStats(p,life);
     }
@@ -306,7 +354,6 @@ public final class Fun10156 {
         p.removeData(LIVE);
     }
 
-    /** Highest Refresh can restore spirit and passive readiness, never the per-battle knell allowance. */
     public static void refresh(ServerPlayer p) {
         p.removeData(SHOCK);
         p.removeData(REPRIEVE);

@@ -59,6 +59,8 @@ public final class ReaperScene {
                 EclipseSwing.begin(p);
             return;
         }
+        if (cue.kind()==Kind.SLASH && level.getEntity(cue.owner()) instanceof net.minecraft.world.entity.player.Player caster)
+            EclipseSwing.begin(caster);
         long now=level.getGameTime();
         particles.begin(now);
         particles.cue(cue);
@@ -67,6 +69,7 @@ public final class ReaperScene {
             case LAST -> 35;
             case OPEN, SAVE -> 24;
             case IMPACT, LOCK, SHATTER -> 10;
+            case HIT -> 7;
             case FADE -> 13;
             case REAP -> ReaperSwing.LIFE;
             case SLASH, EXECUTE -> 14;
@@ -81,8 +84,8 @@ public final class ReaperScene {
                     sustained.remove(sustained.keySet().iterator().next());
                 sustained.put(key,mark);
                 if (cue.kind()==Kind.GHOST) {
-                    emit(cue.to(),JADE,8,.065,.085,-.002,14);
-                    emit(cue.to().add(0,1.08,0),LILAC,4,.071,.042,-.001,12);
+                    emit(cue.to(),0x376477,5,.055,.067,-.002,15);
+                    emit(cue.to().add(0,1.08,0),0x79BAAF,3,.051,.042,-.001,14);
                 }
                 return;
             }
@@ -105,6 +108,11 @@ public final class ReaperScene {
         marks.addLast(mark);
         // The flash and its sparks belong to the crossing, not to either launch.
         if (cue.kind()==Kind.REAP || cue.kind()==Kind.CHANT) return;
+        if (cue.kind()==Kind.RELEASE && cue.subject()==0) return;
+        if (cue.kind()==Kind.HIT) {
+            if (cue.subject()!=1) emit(cue.from(),cue.subject()==0 ? JADE : IRIS,8,.118,.103,.012,10);
+            return;
+        }
         if (cue.kind()==Kind.SHATTER || cue.kind()==Kind.FADE) {
             boolean wall=cue.kind()==Kind.SHATTER;
             emit(cue.from(),ScytheWaveMesh.color(cue.subject()),wall?12:7,wall?.097:.056,
@@ -263,6 +271,16 @@ public final class ReaperScene {
         double sustain=clamp((m.life-age)/2.5,0,1);
         switch(c.kind()) {
             case SAVE -> wings(actor(c.owner(),a),c.owner(),u);
+            case HIT -> {
+                var point=a.add(b.subtract(a).normalize().scale(.32));
+                double size=(c.subject()==1 ? .34 : .68)*(.55+.45*ease(u*3));
+                int tint=c.subject()==0?JADE:c.subject()==3?MOON:IRIS;
+                for (int i=0;i<2;i++) {
+                    var edge=right.scale(i==0 ? .82 : -.38).add(up.scale(i==0 ? .51 : .39)).scale(size);
+                    pen.gleaming(point.subtract(edge),point.add(edge),.066*(1-u),tint,fade);
+                }
+                star(point,.22*(1-u),ICE,fade);
+            }
             case RELEASE -> {
                 if (c.subject()!=0) {
                     var p=actor(c.subject(),a);
@@ -271,9 +289,7 @@ public final class ReaperScene {
                     pulse(p,1.39,u,VIOLET);
                     return;
                 }
-                pulse(a,1.77,u,LILAC);
-                shroud(a,1.03-.49*u,2.94*ease(u*2.4),drift+u*2,LILAC,fade);
-                spiral(a,age,2.35,LILAC,fade);
+                haunt(a,u,fade);
             }
             case EXTRACT -> {
                 var center=a.add(0,.095,0);
@@ -288,11 +304,10 @@ public final class ReaperScene {
             }
             case GHOST -> {
                 if (level.getEntity(c.subject())==null) return;
-                seal(a,.84,JADE,drift,.86*sustain);
+                if (a.distanceToSqr(eye)>2.25)
+                    pen.plane(a.add(0,.72,0),right.scale(.68),UP.scale(.89),WRAITH,0x417477,.66*sustain);
                 var p=actor(c.owner(),b);
                 mantle(p,c.owner(),sustain);
-                orbit(p,.68,1.08,drift*2,JADE,.84*sustain);
-                orbit(p,.61,.47,PI-drift*1.7,LILAC,.66*sustain);
             }
             case RECALL -> {
                 Vec3 root=a.add(0,1,0), end=b.add(0,1,0);
@@ -300,9 +315,7 @@ public final class ReaperScene {
                 for (int sign=-1;sign<=1;sign+=2)
                     stream(root,end,side.scale(sign*.65),1.25,.044,sign<0?LILAC:JADE,fade);
                 thread(root,end,JADE,fade,ease(u*1.31),1.25);
-                pulse(b,1.86,u,LILAC);
-                shroud(b,.42+.58*ease(u*2),2.24*(1-u),drift-u*3,JADE,fade*.73);
-                star(end,.65*(1-u),LILAC,fade);
+                haunt(b,1-u,fade);
             }
             case SHATTER, FADE -> {
                 boolean wall=c.kind()==Kind.SHATTER;
@@ -392,11 +405,19 @@ public final class ReaperScene {
                 double progress=marker.ratioAt(level.getGameTime(),partial);
                 Vec3 landing=level.getEntity(c.owner()) instanceof LivingEntity caster ? Crossing.landing(caster) : b;
                 // One quiet circumference. The two parts occupy complementary angles, never two radii.
-                Vec3 point=landing.add(0,.072,0);
+                Vec3 point=landing.add(0,.13,0);
                 double swept=TAU*clamp(progress,0,1);
-                if (swept<TAU) arc(point,EAST,SOUTH,4,swept,TAU-swept,.031,JADE,.37);
-                if (swept>0) arc(point,EAST,SOUTH,4,0,swept,.036,JADE,.73);
-                star(circle(point,EAST,SOUTH,4,swept),.104,JADE,.76);
+                if (swept<TAU) arc(point,EAST,SOUTH,4,swept,TAU-swept,.094,JADE,.86);
+                if (swept>0) arc(point,EAST,SOUTH,4,0,swept,.104,ICE,.95);
+                star(circle(point,EAST,SOUTH,4,swept),.19,JADE,.88);
+                // Inward teeth and upright notches keep the single boundary readable at grazing angles.
+                for (int i=0;i<12;i++) {
+                    var normal=radial(i*TAU/12);
+                    var edge=point.add(normal.scale(4));
+                    boolean major=i%3==0;
+                    pen.line(edge,edge.subtract(normal.scale(major?.51:.24)),.05,ICE,.88);
+                    pen.gleaming(edge,edge.add(0,major?.55:.25,0),.049,JADE,.94);
+                }
             }
             case CROSS, BACK -> {
                 double r=c.kind()==Kind.CROSS?4:1.35;
@@ -513,39 +534,44 @@ public final class ReaperScene {
         }
     }
 
-    // Paired streamers stay behind the shoulders. Their tips rise when the spirit accelerates.
+    private void haunt(Vec3 p,double phase,double alpha) {
+        for (int i=0;i<8;i++) {
+            var axis=radial(2.4*i+phase*.42);
+            double progress=clamp(phase*1.37-i*.05,0,1);
+            var center=p.add(axis.scale(.34+progress*(.58+.16*sin(3*i))))
+                    .add(0,.39+progress*(.78+.66*cos(5*i)),0);
+            if (center.distanceToSqr(eye)<1.8) continue;
+            pen.plane(center,right.scale(.47),UP.scale(.75+.26*progress),WRAITH,
+                    i%2==0 ? 0x379696 : 0x485781,alpha*(1-.63*progress));
+        }
+    }
+
+    // Asymmetric shreds trail the lower body. No crown, halo or shoulder wings.
     private void mantle(Vec3 p,int owner,double alpha) {
         if (!(level.getEntity(owner) instanceof LivingEntity caster)) return;
-        alpha*=clamp((p.add(0,1.29,0).distanceTo(eye)-.96)/1.36,0,1);
+        alpha*=clamp((p.add(0,1.29,0).distanceTo(eye)-.8)/1.07,0,1);
         if (alpha<.01) return;
-        double yaw=toRadians(caster.getViewYRot(partial));
-        Vec3 across=new Vec3(cos(yaw),0,sin(yaw)), back=new Vec3(sin(yaw),0,-cos(yaw));
-        double lift=clamp(caster.getDeltaMovement().length()*2,0,1);
-        Vec3 neck=p.add(0,1.46,0).add(back.scale(.23));
-        for (int sign=-1;sign<=1;sign+=2) {
-            var side=across.scale(sign);
-            for (int k=0;k<3;k++) {
-                double wave=time*.118+k*.99+sign*.48;
-                var root=neck.add(side.scale(.12+.043*k));
-                var tip=root.add(side.scale(1.01-.22*k+.13*sin(wave)))
-                        .add(back.scale(.38+.18*k+.6*lift)).add(0,.58-.85*k+.15*cos(wave)+.46*lift,0);
-                int tint=k==1?LILAC:JADE;
-                Vec3 a=root,b=root;
-                for (int j=1;j<=12;j++) {
-                    double t=j/12., curve=sin(PI*t);
-                    var center=root.lerp(tip,t).add(side.scale(curve*.21))
-                            .add(back.scale(.13*curve*cos(wave+4*t))).add(0,curve*(.22-.14*k),0);
-                    var edge=side.scale(curve*(.028+.047*k)).add(0,curve*(.165-.04*k),0);
-                    pen.strip(a,center.subtract(edge),center.add(edge),b,PINION,(j-1)/12.,t,tint,alpha*.82);
-                    a=center.subtract(edge);
-                    b=center.add(edge);
-                }
-                star(tip,.126,tint,.82*alpha);
+        Vec3 trail=caster.getDeltaMovement().scale(-2.4);
+        if (trail.lengthSqr()>2.25) trail=trail.normalize().scale(1.5);
+        for (int k=0;k<13;k++) {
+            double theta=k*2.4+time*.024, wave=time*.084+k*1.71;
+            var out=radial(theta);
+            var side=radial(theta+PI/2);
+            int tint=switch(k%4) { case 0 -> 0x519895; case 1 -> 0x395878; default -> 0x182142; };
+            var root=p.add(0,1.36+.24*sin(wave),0).add(out.scale(.28));
+            var a=root;
+            var b=root;
+            for (int j=1;j<=10;j++) {
+                double t=j*.1;
+                var middle=root.add(0,-t*(1.46+.19*cos(wave*1.3)),0)
+                        .add(out.scale(t*(.24+.10*sin(wave+6*t)))).add(side.scale(.17*t*sin(t*5+wave)))
+                        .add(trail.scale(t*t));
+                var width=side.scale(.235*sin(PI*pow(t,.63)));
+                pen.strip(a,middle.subtract(width),middle.add(width),b,SHRED,(j-1)*.1,t,tint,alpha*.89);
+                a=middle.subtract(width);
+                b=middle.add(width);
             }
         }
-        var crest=p.add(0,2.28+.075*sin(time*.13),0);
-        gem(crest,across,UP,.17,LILAC,alpha);
-        star(crest,.22,JADE,alpha);
     }
 
     private void wings(Vec3 p,int owner,double u) {
@@ -584,20 +610,6 @@ public final class ReaperScene {
         var heart=shoulder.add(0,1.07*open,0);
         gem(heart,across,UP,.29*open,PALE,fade);
         star(heart,.38,GOLD,fade);
-    }
-
-    private void spiral(Vec3 a,double age,double height,int color,double fade) {
-        for (int j=0;j<3;j++) {
-            double phase=j*TAU/3+age*.21;
-            Vec3 prev=null;
-            for (int i=0;i<=24;i++) {
-                double t=i/24.0;
-                Vec3 q=a.add(radial(phase+4.4*t).scale(.7+.32*sin(PI*t))).add(0,.08+height*t,0);
-                if (i>0) pen.gleaming(prev,q,.066*sin(PI*t),j==1?ICE:color,.94*fade);
-                if (i==23) star(q,.23,color,fade);
-                prev=q;
-            }
-        }
     }
 
     private void sigil(Vec3 p,double r,double phase,int tint,double alpha) {

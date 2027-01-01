@@ -62,6 +62,7 @@
     "FangKnifeMixin",
     "EclipseItemMixin",
     "EclipseGripMixin",
+    "GhostSkinMixin",
     "EclipseDropMixin",
     "styx.ItemView",
     "styx.ArrowState",

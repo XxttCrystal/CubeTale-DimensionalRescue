@@ -23,7 +23,7 @@ public final class ReaperLight {
     // Each two-unit interval on U selects one surface in reaper_light.fsh. V runs across the surface.
     static final int FLAT = 0, THREAD = 1, GLINT = 2, PULSE = 3, PINION = 5, BELL = 6,
             BLADE = 7, CUT = 8, HALO = 9, WAKE = 10, VEIL = 11, DIAL = 12, VORTEX = 13, SEAL = 14,
-            AFTER = 15, SIGIL = 16, FACET = 17, CROSSING = 18, NIGHT = 21;
+            AFTER = 15, SIGIL = 16, FACET = 17, CROSSING = 18, NIGHT = 21, WRAITH = 22, SHRED = 23;
     private static ShaderInstance program;
     static final RenderType EFFECT = RenderType.create("rescue_reaper_light",
             DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 262144, false, false,

@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-side checks only. Observe the actual scene first, then use a separate emitter for the load test. */
 final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventListener {
-    private int shatters, fades;
+    private int shatters, fades, bells, confirmations;
 
     @Override public void onPlaySound(net.minecraft.client.resources.sounds.SoundInstance sound,
                                      net.minecraft.client.sounds.WeighedSoundEvents event,float range) {
@@ -30,6 +30,8 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
         switch (sound.getLocation().getPath()) {
             case "block.amethyst_block.break" -> shatters++;
             case "block.amethyst_block.chime" -> fades++;
+            case "block.bell.use" -> bells++;
+            case "entity.player.attack.strong" -> confirmations++;
         }
     }
 
@@ -37,7 +39,7 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
     private final Collection<?> marks, sustained, alive;
     private final Field cue,born,swing;
     private final Map<?,?> attacks;
-    private boolean unexpectedLocalStrike;
+    private boolean unexpectedLocalStrike,knellStroke;
     private static final String[] SHOTS={"fun-twins","fun-cross","fun-meet","fun-past","fun-rest","fun-fade","fun-end"};
     private static final double[] AT={4.5,7,8.8,11,14,21,26};
     private final double[] sampled=new double[AT.length];
@@ -109,7 +111,8 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
     // Negative probe IDs never count towards coverage of server-sent effects.
     boolean observe(Minecraft mc,int tick,BiConsumer<Boolean,String> check) throws Exception {
         int impulses=observe(marks), loops=observe(sustained);
-        unexpectedLocalStrike |= attacks.containsKey(mc.player);
+        if (tick<300) unexpectedLocalStrike |= attacks.containsKey(mc.player);
+        if (tick>=307 && tick<541) knellStroke |= attacks.containsKey(mc.player);
         if (tick>=740 && tick<765 && !received.contains(Kind.MELEE)) {
             for (var other:mc.level.players()) if (other!=mc.player && attacks.containsKey(other)) {
                 received.add(Kind.MELEE);
@@ -166,7 +169,8 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
 
     void verify(Minecraft mc,BiConsumer<Boolean,String> check) throws Exception {
         mc.getSoundManager().removeListener(this);
-        check.accept(shatters==1 && fades==2,"client received one wall break and two range chimes: "+shatters+" / "+fades);
+        check.accept(bells>=8 && confirmations>=6,"spawn, six swings, final bell and confirmed hits "+bells+" / "+confirmations);
+        check.accept(shatters==1 && fades==4,"client received one wall break and four range chimes: "+shatters+" / "+fades);
         for (var job:writes) job.get();
         check.accept(ended && repeated,"overlap inspection completed");
         check.accept(nextShot==AT.length && sampled[0]<7 && sampled[1]<9 && sampled[3]<14,
@@ -209,7 +213,8 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
             }
             check.accept(crosses,"single midpoint crossing and full follow-through at reach "+reach);
         }
-        check.accept(!unexpectedLocalStrike,"skill swings never started a local melee trail");
+        check.accept(!unexpectedLocalStrike,"non-slash skill swings do not start a melee trail");
+        check.accept(knellStroke,"bell slash animates the local scythe");
         var missing=EnumSet.complementOf(received);
         check.accept(missing.isEmpty(),"client received "+received.size()+" real effect kinds, missing "+missing);
         check.accept(peak<=288 && (peak>0 || mc.options.particles().get()==ParticleStatus.MINIMAL),
@@ -229,7 +234,9 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
         var option=mc.options.particles();
         var saved=option.get();
         var world=mc.level.dimension().location();
-        Vec3 eye=mc.gameRenderer.getMainCamera().getPosition();
+        // Passage can return just before this client tick, ahead of the interpolated camera.
+        Vec3 eye=mc.getCameraEntity()==mc.player && mc.options.getCameraType().isFirstPerson()
+                ? mc.player.getEyePosition() : mc.gameRenderer.getMainCamera().getPosition();
         Vec3 near=eye.add(0,0,8), far=eye.add(0,0,60);
         try {
             option.set(ParticleStatus.ALL);

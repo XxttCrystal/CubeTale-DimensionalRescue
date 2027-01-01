@@ -125,20 +125,20 @@ final class ReaperParticles {
                     fan(a,REVERSE_PORTAL,19,.77,.137,.017);
                 } else {
                     fan(a,SCULK_SOUL,8,.62,.112,.009);
-                    fan(a,REVERSE_PORTAL,16,.37,.12,.045);
+                    fan(a,SMOKE,18,.48,.083,.022);
                 }
             }
             case GHOST -> {
                 fan(a,SOUL_FIRE_FLAME,4,.55,.046,0);
                 fan(b.add(0,.2,0),SCULK_SOUL,5,.42,.075,.021);
-                fan(b.add(0,.87,0),REVERSE_PORTAL,7,.81,.085,.017);
+                fan(b.add(0,.52,0),SMOKE,5,.51,.041,.009);
             }
             case RECALL -> {
                 for(int i=0;i<18;i++) {
                     Vec3 q=a.lerp(b,(i+roll())/18).add(0,.82+.36*roll(),0);
                     add(i%3==0?SOUL:REVERSE_PORTAL,q,b.subtract(a).normalize().scale(.17),.81f,12);
                 }
-                runes(b,1.54,14);
+                fan(b,SCULK_SOUL,10,.62,.092,.013);
             }
             case EXTRACT -> {
                 fan(a,SCULK_SOUL,14,.63,.167,-.031);

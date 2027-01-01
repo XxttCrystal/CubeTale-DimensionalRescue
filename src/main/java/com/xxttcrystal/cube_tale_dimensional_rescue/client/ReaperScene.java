@@ -2,6 +2,9 @@ package com.xxttcrystal.cube_tale_dimensional_rescue.client;
 
 import com.xxttcrystal.cube_tale_dimensional_rescue.DimensionalRescue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Crossing;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.DeathKnell;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156;
+import net.minecraft.world.entity.player.Player;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperCue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperCue.Kind;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.ice.FrostPrism;
@@ -55,11 +58,11 @@ public final class ReaperScene {
         world();
         if (level==null || !cue.world().equals(level.dimension().location())) return;
         if (cue.kind()==Kind.MELEE) {
-            if (level.getEntity(cue.owner()) instanceof net.minecraft.world.entity.player.Player p)
+            if (level.getEntity(cue.owner()) instanceof Player p)
                 EclipseSwing.begin(p);
             return;
         }
-        if (cue.kind()==Kind.SLASH && level.getEntity(cue.owner()) instanceof net.minecraft.world.entity.player.Player caster)
+        if (cue.kind()==Kind.SLASH && level.getEntity(cue.owner()) instanceof Player caster)
             EclipseSwing.begin(caster);
         long now=level.getGameTime();
         particles.begin(now);
@@ -303,11 +306,11 @@ public final class ReaperScene {
                 star(soul,.59,JADE,fade);
             }
             case GHOST -> {
-                if (level.getEntity(c.subject())==null) return;
-                if (a.distanceToSqr(eye)>2.25)
+                // The substitute can be outside this viewer's tracking range.
+                if (level.getEntity(c.subject())!=null && a.distanceToSqr(eye)>2.25)
                     pen.plane(a.add(0,.72,0),right.scale(.68),UP.scale(.89),WRAITH,0x417477,.66*sustain);
-                var p=actor(c.owner(),b);
-                mantle(p,c.owner(),sustain);
+                if (level.getEntity(c.owner()) instanceof Player caster && Fun10156.apparition(caster))
+                    mantle(caster.getPosition(partial),caster,sustain);
             }
             case RECALL -> {
                 Vec3 root=a.add(0,1,0), end=b.add(0,1,0);
@@ -438,11 +441,15 @@ public final class ReaperScene {
                 double flight=ReaperSwing.bladeTime(age);
                 if (flight>0 && flight<1) reap(c,flight);
             }
-            case OPEN -> {
-                pulse(a,12,u,DUSK);
-                bell(a.add(0,3.25,0),.88,age,fade);
+            case OPEN, FIELD -> {
+                if (!(level.getEntity(c.owner()) instanceof Player caster) || !DeathKnell.active(caster)) return;
+                var center=caster.getPosition(partial);
+                if (c.kind()==Kind.FIELD) field(center,DeathKnell.RADIUS,true,sustain);
+                else {
+                    pulse(center,DeathKnell.RADIUS,u,DUSK);
+                    bell(center.add(0,3.25,0),.88,age,fade);
+                }
             }
-            case FIELD -> field(a,12,true,sustain);
             case LOCK -> {
                 var p=actor(c.subject(),a);
                 double blink=1-.68*u;
@@ -547,8 +554,7 @@ public final class ReaperScene {
     }
 
     // Asymmetric shreds trail the lower body. No crown, halo or shoulder wings.
-    private void mantle(Vec3 p,int owner,double alpha) {
-        if (!(level.getEntity(owner) instanceof LivingEntity caster)) return;
+    private void mantle(Vec3 p,Player caster,double alpha) {
         alpha*=clamp((p.add(0,1.29,0).distanceTo(eye)-.8)/1.07,0,1);
         if (alpha<.01) return;
         Vec3 trail=caster.getDeltaMovement().scale(-2.4);

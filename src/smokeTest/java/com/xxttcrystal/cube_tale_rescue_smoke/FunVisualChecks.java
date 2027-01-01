@@ -1,6 +1,9 @@
 package com.xxttcrystal.cube_tale_rescue_smoke;
 
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.ReaperScene;
+import com.xxttcrystal.cube_tale_dimensional_rescue.client.ReaperRenderer;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.Fun10156;
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.DeathKnell;
 import com.xxttcrystal.cube_tale_dimensional_rescue.client.EclipseSwing;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperCue;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperCue.Kind;
@@ -23,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 /** Client-side checks only. Observe the actual scene first, then use a separate emitter for the load test. */
 final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventListener {
     private int shatters, fades, bells, confirmations;
+    private int originalScale=-1;
+    private boolean seenRemote, seenNormal, seenReturn, fullNotes, follow, privateEnergy, privateNotes;
 
     @Override public void onPlaySound(net.minecraft.client.resources.sounds.SoundInstance sound,
                                      net.minecraft.client.sounds.WeighedSoundEvents event,float range) {
@@ -111,6 +116,38 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
     // Negative probe IDs never count towards coverage of server-sent effects.
     boolean observe(Minecraft mc,int tick,BiConsumer<Boolean,String> check) throws Exception {
         int impulses=observe(marks), loops=observe(sustained);
+        if (tick>=365 && tick<=480) {
+            if (originalScale<0) originalScale=mc.options.guiScale().get();
+            int scale=tick<381 ? 3 : tick>=450 && tick<466 ? 1 : originalScale;
+            if (mc.options.guiScale().get()!=scale) {
+                mc.options.guiScale().set(scale);
+                mc.resizeDisplay();
+            }
+        }
+        if (tick>507 && tick<547) {
+            var notes=DeathKnell.echoes(mc.player);
+            fullNotes |= notes!=null && notes.size()==6 && Math.abs(DeathKnell.payout(notes)-190)<.01;
+        }
+        if (tick>560 && tick<590 && DeathKnell.active(mc.player) && DeathKnell.echoes(mc.player)==null)
+            for (var m:sustained) {
+                var event=(ReaperCue)cue.get(m);
+                follow |= event.kind()==Kind.FIELD && event.owner()==mc.player.getId()
+                        && event.from().x>23 && event.from().distanceTo(mc.player.position())<.1;
+            }
+        if (tick>750 && tick<920 || tick>=1082) {
+            for (var other:mc.level.players()) if (other!=mc.player) {
+                if (tick<920) {
+                    privateNotes |= DeathKnell.active(other) && DeathKnell.echoes(other)==null;
+                    continue;
+                }
+                if (!other.getGameProfile().getName().equals("FunWitness") || other.getArmorValue()==0) continue;
+                int tint=ReaperRenderer.apparitionTint(other);
+                seenNormal |= tick<1100 && tint==-1;
+                seenRemote |= tick>1105 && tick<1156 && (tint>>>24)<160 && (tint>>>24)>100;
+                privateEnergy |= Fun10156.apparition(other) && Fun10156.energy(other)==0;
+                seenReturn |= tick>1160 && tint==-1 && !Fun10156.apparition(other);
+            }
+        }
         if (tick<300) unexpectedLocalStrike |= attacks.containsKey(mc.player);
         if (tick>=307 && tick<541) knellStroke |= attacks.containsKey(mc.player);
         if (tick>=740 && tick<765 && !received.contains(Kind.MELEE)) {
@@ -169,6 +206,12 @@ final class FunVisualChecks implements net.minecraft.client.sounds.SoundEventLis
 
     void verify(Minecraft mc,BiConsumer<Boolean,String> check) throws Exception {
         mc.getSoundManager().removeListener(this);
+        check.accept(originalScale==mc.options.guiScale().get(),"echo review restores GUI scale");
+        check.accept(fullNotes,"owner receives six echoes and the exact 190 preview");
+        check.accept(follow,"post-finale field follows the new x position without resurrecting the HUD");
+        check.accept(privateNotes,"observer sees field without receiving private echo breakdown");
+        check.accept(seenNormal && seenRemote && seenReturn,"remote armored wearer goes opaque, spectral, opaque");
+        check.accept(privateEnergy,"observer sees ghost form without receiving numeric energy");
         check.accept(bells>=8 && confirmations>=6,"spawn, six swings, final bell and confirmed hits "+bells+" / "+confirmations);
         check.accept(shatters==1 && fades==4,"client received one wall break and four range chimes: "+shatters+" / "+fades);
         for (var job:writes) job.get();

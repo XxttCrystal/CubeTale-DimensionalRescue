@@ -63,6 +63,7 @@
     "EclipseItemMixin",
     "EclipseGripMixin",
     "GhostSkinMixin",
+    "GhostArmorMixin",
     "EclipseDropMixin",
     "styx.ItemView",
     "styx.ArrowState",

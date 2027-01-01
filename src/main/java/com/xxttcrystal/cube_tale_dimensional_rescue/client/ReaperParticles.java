@@ -1,5 +1,6 @@
 package com.xxttcrystal.cube_tale_dimensional_rescue.client;
 
+import com.xxttcrystal.cube_tale_dimensional_rescue.fun.DeathKnell;
 import com.xxttcrystal.cube_tale_dimensional_rescue.fun.ReaperCue;
 import java.util.ArrayDeque;
 import java.util.Random;
@@ -108,9 +109,19 @@ final class ReaperParticles {
     }
 
     // Sustained cues already arrive at intervals of 5, 6 or 7 ticks. Emit just once per refresh.
+    // Only the travelling field follows the caster. The final toll stays on the targeted block.
+    private static Vec3 origin(ReaperCue c) {
+        if (c.kind()==ReaperCue.Kind.OPEN || c.kind()==ReaperCue.Kind.FIELD) {
+            var level=Minecraft.getInstance().level;
+            var caster=level==null ? null : level.getEntity(c.owner());
+            if (caster!=null) return caster.position();
+        }
+        return c.from();
+    }
+
     void cue(ReaperCue c) {
         if (remaining<=0) return;
-        Vec3 a=c.from(), b=c.to();
+        Vec3 a=origin(c), b=c.to();
         switch(c.kind()) {
             case IMPACT, SLASH, REAP -> { } // All flying and swept edges are entirely geometric.
             case SHATTER, FADE -> dissolve(c);
@@ -204,7 +215,7 @@ final class ReaperParticles {
 
     void after(ReaperCue c,int age) {
         if (remaining<=0) return;
-        Vec3 a=c.from();
+        Vec3 a=origin(c);
         switch(c.kind()) {
             case SAVE -> {
                 if (age==6) fan(a.add(0,1.8,0),END_ROD,10,1.54,.041,.055);
@@ -214,7 +225,7 @@ final class ReaperParticles {
             }
             case OPEN, LAST -> {
                 if (age>14 || age%2!=0) return;
-                double r=(c.kind()==ReaperCue.Kind.LAST?16:12)*(1-pow(1-age/16.,3));
+                double r=(c.kind()==ReaperCue.Kind.LAST?16:DeathKnell.RADIUS)*(1-pow(1-age/16.,3));
                 fan(a,REVERSE_PORTAL,22,r,.112,.055);
                 if (age==8) fan(a.add(0,2.32,0),ELECTRIC_SPARK,18,1.95,.076,.11);
             }

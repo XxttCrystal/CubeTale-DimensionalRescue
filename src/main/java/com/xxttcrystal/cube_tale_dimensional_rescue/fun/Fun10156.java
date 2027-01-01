@@ -49,6 +49,9 @@ public final class Fun10156 {
     private static final Supplier<AttachmentType<Integer>> SPIRIT = TYPES.register("fun_spirit", () ->
             AttachmentType.builder(() -> 0).serialize(Codec.intRange(0,100))
                     .sync((h,v) -> h == v, ByteBufCodecs.VAR_INT).build());
+    // Render-only presence bit for trackers, including those arriving mid-flight. Energy stays private.
+    private static final Supplier<AttachmentType<Boolean>> APPARITION = TYPES.register("fun_apparition", () ->
+            AttachmentType.builder(() -> false).sync((holder,viewer) -> holder != viewer, ByteBufCodecs.BOOL).build());
     private static final Supplier<AttachmentType<Integer>> ENERGY = TYPES.register("fun_energy", () ->
             AttachmentType.builder(() -> 0).sync((h,v) -> h == v, ByteBufCodecs.VAR_INT).build());
     private static final Supplier<AttachmentType<Long>> REPRIEVE = TYPES.register("fun_reprieve", () ->
@@ -120,6 +123,7 @@ public final class Fun10156 {
     public static int spirit(Player p) { return Objects.requireNonNullElse(p.getExistingDataOrNull(SPIRIT), 0); }
     public static int energy(Player p) { return Objects.requireNonNullElse(p.getExistingDataOrNull(ENERGY), 0); }
     public static boolean ghost(Player p) { return energy(p) > 0; }
+    public static boolean apparition(Player p) { return ghost(p) || Boolean.TRUE.equals(p.getExistingDataOrNull(APPARITION)); }
     public static boolean phased(Player p) { return p.getAbilities().flying && ghost(p); }
     public static long reprieve(Player p) { return Math.max(0L,Objects.requireNonNullElse(p.getExistingDataOrNull(REPRIEVE),0L) - now(p)); }
     private static boolean shocked(LivingEntity e) {
@@ -281,6 +285,7 @@ public final class Fun10156 {
         // Remember the entry mode so a mid-flight mode switch cannot mint a refund.
         life.freeGhost=p.isCreative();
         p.setData(ENERGY,life.freeGhost ? 2000 : spirit(p)*20);
+        p.setData(APPARITION,true);
         if (!life.freeGhost) p.setData(SPIRIT,0);
         PlayerAttributeModifiers.apply(p,FLIGHT,AIR);
         p.getAbilities().mayfly = true;
@@ -324,6 +329,7 @@ public final class Fun10156 {
         Shade body = life.body;
         life.body = null;
         p.setData(ENERGY,0);
+        p.removeData(APPARITION);
         p.noPhysics = p.isSpectator();
         if (returnHome && body.level() == p.level() && p.isAlive()) {
             ReaperCue.send(p,ReaperCue.Kind.RECALL,p.position(),body.position(),0);

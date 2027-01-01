@@ -7,7 +7,7 @@ import com.xxttcrystal.cube_tale_dimensional_rescue.fun.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.*;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,6 +53,12 @@ public final class ReaperRenderer extends EntityRenderer<Shade> {
         super.render(actor,yaw,partial,pose,buffers,light);
     }
 
+    public static int apparitionTint(Player p) {
+        if (!Fun10156.apparition(p)) return -1;
+        int alpha=132+(int)(18*Math.sin(p.tickCount*.17));
+        return alpha<<24 | 0x81cbc9;
+    }
+
     @SubscribeEvent public static void meter(RenderGuiLayerEvent.Post event) {
         if (!event.getName().equals(MANA)) return;
         var mc = Minecraft.getInstance();
@@ -86,11 +92,8 @@ public final class ReaperRenderer extends EntityRenderer<Shade> {
                 }
             }
         }
-        double echo=DeathKnell.echo(p);
-        if (echo>=0) {
-            var label=Component.translatable("fun.knell.echo",Math.round(echo*10)/10d);
-            g.drawString(mc.font,label,g.guiWidth()-mc.font.width(label)-4,y-26,0xffd1baff);
-        }
+        var notes=DeathKnell.echoes(p);
+        if (notes!=null) KnellMeter.draw(g,mc.font,notes,y);
         if (Fun10156.reprieve(p)>0)
             g.drawCenteredString(mc.font,((Fun10156.reprieve(p)+19)/20)+"s",x+6,y+96,0xffebae7c);
     }

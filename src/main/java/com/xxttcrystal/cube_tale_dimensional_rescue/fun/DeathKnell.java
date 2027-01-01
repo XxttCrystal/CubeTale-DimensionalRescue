@@ -21,29 +21,37 @@ public final class DeathKnell {
     private record Loss(long tick, double hp) {}
     private static final Supplier<AttachmentType<Deque<Loss>>> HISTORY = TYPES.register("fun_loss", () ->
             AttachmentType.<Deque<Loss>>builder(() -> new ArrayDeque<>()).build());
-    // Static centre is sent once per activation. A projectile advances its entire physics step every fifth tick.
-    private static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> AREA = TYPES.register("fun_silence", () ->
-            AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag()).sync(ByteBufCodecs.COMPOUND_TAG).build());
-    private static final Supplier<AttachmentType<Double>> ECHO = TYPES.register("fun_echo", () ->
-            AttachmentType.builder(() -> -1d).sync((h,v) -> h == v,ByteBufCodecs.DOUBLE).build());
-    public static double echo(Player p) { return Objects.requireNonNullElse(p.getExistingDataOrNull(ECHO), -1d); }
+    // Tracking players already receive the caster's interpolated motion. Only sync the lifetime.
+    public static final int RADIUS = 12, TOLLS_BEFORE_LAST = 6;
+    private static final Supplier<AttachmentType<Boolean>> AREA = TYPES.register("fun_silence", () ->
+            AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
+    private static final Supplier<AttachmentType<List<Double>>> ECHO = TYPES.register("fun_echo", () ->
+            AttachmentType.<List<Double>>builder(() -> List.of())
+                    .sync((h,v) -> h == v,ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list(TOLLS_BEFORE_LAST))).build());
+
+    public static boolean active(Player p) { return Boolean.TRUE.equals(p.getExistingDataOrNull(AREA)); }
+    /** Null outside the manual chain. A missed swing still occupies a socket. */
+    public static List<Double> echoes(Player p) { return p.getExistingDataOrNull(ECHO); }
+    public static double echo(Player p) {
+        var list = echoes(p);
+        return list == null || list.isEmpty() ? -1 : list.getLast();
+    }
+    public static double payout(List<Double> notes) {
+        return notes.isEmpty() ? 0 : notes.stream().mapToDouble(Double::doubleValue).sum() + Collections.max(notes);
+    }
     private static final ThreadLocal<Boolean> PLAYING = ThreadLocal.withInitial(() -> false);
 
-    private final Vec3 center;
     private final long started;
     private final List<LivingEntity> locked = new ArrayList<>(4);
-    private final double[] echoes = new double[6];
-    private int strikes, lastPulse;
+    private final List<Double> echoes = new ArrayList<>(TOLLS_BEFORE_LAST);
+    private int lastPulse;
     DeathKnell(ServerPlayer p) {
         var life = p.getData(LIVE);
         if (life.field!=null) life.field.clearField(p);
-        center = p.position();
         started = now(p);
-        var area = new net.minecraft.nbt.CompoundTag();
-        area.putDouble("x",center.x);
-        area.putDouble("y",center.y);
-        area.putDouble("z",center.z);
-        p.setData(AREA,area);
+        p.setData(AREA,true);
+        p.setData(ECHO,List.of());
+        var center = p.position();
         ReaperCue.at(p,ReaperCue.Kind.OPEN,center);
         bell(p,center,.62f);
     }
@@ -63,9 +71,7 @@ public final class DeathKnell {
     private static void slow(EntityTickEvent.Pre e) {
         if (!(e.getEntity() instanceof Projectile shot) || shot.level().getGameTime()%5==0) return;
         for (Player p : shot.level().players()) {
-            var area = p.getExistingDataOrNull(AREA);
-            if (area != null && shot.distanceToSqr(area.getDouble("x"),area.getDouble("y"),area.getDouble("z"))<=144
-                    && hostile(p,shot)) {
+            if (active(p) && shot.distanceToSqr(p)<=RADIUS*RADIUS && hostile(p,shot)) {
                 e.setCanceled(true);
                 return;
             }
@@ -97,16 +103,17 @@ public final class DeathKnell {
         finally { PLAYING.set(old); }
     }
     private boolean inside(ServerPlayer p,LivingEntity e) {
-        return e.level()==p.level() && ReaperFx.enemy(p,e) && e.distanceToSqr(center)<=144;
+        return e.level()==p.level() && ReaperFx.enemy(p,e) && e.distanceToSqr(p)<=RADIUS*RADIUS;
     }
     void tick(ServerPlayer p) {
+        var center = p.position();
         long age = now(p)-started;
-        if (age%7==0) ReaperCue.at(p,ReaperCue.Kind.FIELD,center);
+        if (age<400 && age%7==0) ReaperCue.at(p,ReaperCue.Kind.FIELD,center);
         if (age/10>lastPulse) {
             lastPulse = (int)(age/10);
             locked.removeIf(e -> !inside(p,e));
             if (locked.size()<4) {
-                p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(12),e -> inside(p,e))
+                p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(RADIUS),e -> inside(p,e))
                         .stream().filter(e -> !locked.contains(e)).sorted(Comparator.comparingDouble(e -> e.distanceToSqr(center)))
                         .limit(4-locked.size()).forEach(locked::add);
             }
@@ -123,7 +130,7 @@ public final class DeathKnell {
         }
     }
     void slash(ServerPlayer p,Vec3 aim) {
-        if (strikes>=echoes.length) return;
+        if (echoes.size()>=TOLLS_BEFORE_LAST) return;
         Vec3 from = p.getEyePosition(), end = from.add(aim.normalize().scale(8));
         var line = new AABB(from,end).inflate(2.5);
         var mobs = new ArrayList<LivingEntity>();
@@ -134,13 +141,14 @@ public final class DeathKnell {
         }
         double attack = ReaperFx.attack(p);
         double recorded = Math.min(8*attack,.6*mobs.stream().mapToDouble(this::recent).max().orElse(0));
-        echoes[strikes++] = recorded;
+        echoes.add(recorded);
+        int strikes=echoes.size();
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         ReaperFx.arc(p,ReaperCue.Kind.SLASH,from,end,strikes);
         ReaperFx.sound(p,from,SoundEvents.BELL_BLOCK, .65f+.09f*strikes);
         double damage = (3*attack+recorded)*ReaperFx.power(p);
         for (var e : mobs) strike(p,e,damage,false);
-        p.setData(ECHO,recorded);
+        p.setData(ECHO,List.copyOf(echoes));
     }
     private static boolean swept(Vec3 start,Vec3 forward,Entity e) {
         var box=e.getBoundingBox();
@@ -152,7 +160,7 @@ public final class DeathKnell {
         return box.distanceToSqr(near)<=6.25;
     }
     void last(ServerPlayer p,Vec3 point) {
-        double sum = Arrays.stream(echoes).sum()+Arrays.stream(echoes).max().orElse(0);
+        double sum = payout(echoes);
         bell(p,point,.52f);
         ReaperFx.bloom(p,ReaperCue.Kind.LAST,point);
         for (var e : p.level().getEntitiesOfClass(LivingEntity.class,new AABB(point,point).inflate(16),

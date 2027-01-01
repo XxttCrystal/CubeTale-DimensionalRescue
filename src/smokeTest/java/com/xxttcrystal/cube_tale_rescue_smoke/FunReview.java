@@ -61,6 +61,7 @@ final class FunReview {
     private net.minecraft.world.scores.PlayerTeam party;
     private Arrow slow,normal;
     private Vec3 sample, departure, passengerDeparture;
+    private Mob oldCenter;
     private double hp;
     private static final Vec3 HOME = new Vec3(.5,-60,.5);
     volatile String frame;
@@ -588,6 +589,7 @@ final class FunReview {
                 chain(p,TOLLS,null);
                 eq(500-fresh.getHealth(),(30+expectedEcho)*DARK,"unprotected slash base 300 percent plus echo");
                 eq(DeathKnell.echo(p),expectedEcho,"echo cap, gross losses and no feedback from the bell");
+                eq(DeathKnell.echoes(p).size(),(tick-267)/40,"one socket per swing including misses");
                 if (tick==347 || tick==427) rear.discard();
                 fresh.discard();
                 if (tick==307) ok(slow.isRemoved(),"slash clears hostile arrow");
@@ -595,6 +597,11 @@ final class FunReview {
                 frame="fun-sweep";
             }
             case 310 -> frame="fun-edge-near";
+            case 356 -> frame="knell-two";
+            case 374 -> frame="knell-scale3";
+            case 460 -> frame="knell-scale1";
+            case 440 -> frame="knell-four";
+            case 520 -> frame="knell-six";
             case 313 -> frame="fun-edge";
             case 547 -> {
                 // Six full sweeps now leave less than the last toll. Keep the probe alive for the next pulse.
@@ -614,8 +621,13 @@ final class FunReview {
             case 554 -> frame="fun-ripple";
             case 560 -> {
                 eq(hp-target.getHealth(),190+3*DARK,"field continues after seventh toll");
-                clear();
+                ok(DeathKnell.active(p) && DeathKnell.echoes(p)==null,"seventh hides meter but keeps the field");
+                oldCenter=target;
+                hp=oldCenter.getHealth();
+                for (var e:targets) if (e!=target) e.discard();
                 move(p,24,0,0,0);
+                slow=arrow(p,oldCenter,21);
+                normal=arrow(p,oldCenter,-3);
                 ok(p.getMainHandItem().is(RescueItems.ECLIPSE_SCYTHE),"player holds the selected weapon");
                 fill(p);
                 target=add(p,24,4);
@@ -638,22 +650,33 @@ final class FunReview {
                 eq(Mana.get(p),920,"strong mana cost");
             }
             case 564 -> frame="fun-shot";
+            case 570 -> {
+                eq(oldCenter.getHealth(),hp,"locked enemy at old center released after teleport");
+                eq(slow.getZ()-HOME.z,.55*1.99,"hostile arrow at new position advances exactly twice");
+                ok(normal.getZ()-HOME.z>5,"arrow at old center resumes full speed");
+                slow.discard();
+                normal.discard();
+                frame="knell-moved";
+            }
             case 572 -> ok(!wave(p),"Eclipse still recovering on tick 12");
             case 573 -> {
-                eq(target.getHealth(),459.5,"strong wave front");
-                eq(rear.getHealth(),459.5,"strong wave through");
+                eq(target.getHealth(),459.5-3*DARK,"strong wave front and moving field pulse");
+                eq(rear.getHealth(),459.5-3*DARK,"strong wave through and moving field pulse");
                 ok(spirit(p)<=91,"no strong refund");
                 ok(wave(p),"normal wave after one attack interval");
                 eq(p.level().getEntitiesOfClass(ScytheWave.class,p.getBoundingBox().inflate(3)).getFirst().radius(),.5,"normal radius");
                 eq(Mana.get(p),910,"normal mana cost");
             }
             case 588 -> {
-                eq(target.getHealth(),454.5,"normal has no double power");
-                eq(rear.getHealth(),459.5,"normal stops");
+                eq(target.getHealth(),454.5-9*DARK,"normal wave plus three moving pulses");
+                eq(rear.getHealth(),459.5-9*DARK,"normal stops, field keeps pulsing");
                 ok(spirit(p)>=93 && spirit(p)<=94,"normal refund");
                 fill(p);
                 chain(p,RECALL,null);
+                // The field hit at 587. Seed an independent vanilla hit, then keep its frames for the wave.
+                target.invulnerableTime=0;
                 target.hurt(p.damageSources().generic(),30);
+                eq(target.getHealth(),424.5-9*DARK,"full 30 vanilla setup hit before spectral wave");
                 ok(wave(p),"spectral wave");
                 eq(energy(p),1940,"3 energy");
                 eq(Mana.get(p),950,"free spectral wave");
@@ -661,7 +684,7 @@ final class FunReview {
             case 591 -> ok(!wave(p),"spectral cooldown on tick 3");
             case 592 -> ok(!p.getCooldowns().isOnCooldown(RescueItems.ECLIPSE_SCYTHE.get()),"ghost 4 tick recovery");
             case 596 -> {
-                eq(target.getHealth(),424.5-7*1.65,"ghost 70 percent dark");
+                eq(target.getHealth(),424.5-9*DARK-7*1.65,"ghost 70 percent dark");
                 chain(p,RECALL,null);
                 ok(p.getMainHandItem().is(RescueItems.ECLIPSE_SCYTHE) && p.getMainHandItem().getDamageValue()==0,
                         "no durability loss after all three attacks");
@@ -823,7 +846,7 @@ final class FunReview {
                 ok(enemy.getHealth()<before,"observed peer actually landed a melee hit");
             }
             case 753 -> {
-                // Stay outside both active fields. A pulse hitting through stone is not a wave collision.
+                // Only the moving field can hit through the wall.
                 move(p,42,0,0,0);
                 fill(p);
                 var stone=Blocks.STONE.defaultBlockState();
@@ -832,7 +855,7 @@ final class FunReview {
                 ok(wave(p),"launch against real stone");
             }
             case 761 -> {
-                eq(guarded.getHealth(),500,"wall blocks enemy contact");
+                eq(guarded.getHealth(),500-3*DARK,"only field pulse reaches through the wall");
                 ok(p.level().getEntitiesOfClass(ScytheWave.class,p.getBoundingBox().inflate(24)).isEmpty(),"wave shattered on stone");
                 frame="fun-wall";
             }
@@ -854,7 +877,7 @@ final class FunReview {
                 ok(wave(p),"normal wave into existing hurt protection");
             }
             case 806 -> {
-                eq(guarded.getHealth(),475,"a 50 percent wave bypasses protection");
+                eq(guarded.getHealth(),475-3*DARK,"a 50 percent wave and the field bypass protection");
                 guarded.discard();
             }
             case 813 -> {
@@ -867,17 +890,21 @@ final class FunReview {
                 guarded.setHealth(22);
                 chain(p,SWAP,SpellTarget.EntityTarget.of(target));
             }
-            case 820 -> target.hurt(p.damageSources().generic(),100);
+            case 820 -> {
+                target.invulnerableTime=0;
+                target.hurt(p.damageSources().generic(),100);
+                eq(target.getHealth(),900-3*DARK,"full 100 vanilla setup hit before mirror");
+            }
             case 824 -> {
                 ok(!guarded.isAlive(),"unprotected victim executed");
                 eq(target.getHealth(),878-6*DARK,"line and transfer paid over stronger hit");
-                eq(extra.getHealth(),500-6*DARK,"another victim starts at 60 percent");
+                eq(extra.getHealth(),500-9*DARK,"another victim starts at 60 percent plus a pulse");
                 extra.teleportTo(48.5,-60,2.5);
             }
-            case 834 -> eq(target.getHealth(),878-14*DARK,"full line advances streak");
+            case 834 -> eq(target.getHealth(),878-17*DARK,"full line advances streak alongside the field");
             case 868 -> extra.teleportTo(42.5,-60,2.5);
-            case 874 -> eq(extra.getHealth(),500-12*DARK,"two seconds away resets only that victim");
-            case 904 -> eq(target.getHealth(),878-114*DARK,"death line ramps to and stays at 160 percent");
+            case 874 -> eq(extra.getHealth(),500-30*DARK,"six pulses do not keep the death line streak active");
+            case 904 -> eq(target.getHealth(),878-138*DARK,"death line ramps to 160 percent plus eight extra pulses");
             case 935 -> {
                 ok(reprieve(p)>0,"original reprieve still cooling down");
                 Fun10156.refresh(p);
@@ -954,6 +981,7 @@ final class FunReview {
             case 1035 -> ok(p.isAlive(),"alive before 20 seconds");
             case 1038 -> {
                 ok(p.isAlive(),"second activation times out without killing the caster");
+                ok(!DeathKnell.active(p) && DeathKnell.echoes(p)==null,"timeout clears field and private notes");
                 Fun10156.leave(p);
                 SpellCaster.clearCooldowns(p);
                 p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -1013,6 +1041,48 @@ final class FunReview {
                 ok(darkHits>20 && transfers>=5 && waves>=4,"real contacts sampled: dark "+darkHits+
                         ", true "+transfers+", waves "+waves);
                 eq(respectedFrames,0,"all Fun spells and waves bypass existing hurt cooldown");
+                move(p,0,0,0,9);
+                guest=peer(p,"FunWitness");
+                var other=guest.player();
+                try { CharacterSelection.setCharacter(other,Characters.FUN,true); }
+                catch (Exception failure) { throw new AssertionError(failure); }
+                move(other,0,4,180,0);
+                for (var item:com.xxttcrystal.cube_tale_magic_lib.item.WovenArmor.OUTFITS.getFirst().pieces())
+                    other.setItemSlot(item.get().getEquipmentSlot(),item.toStack());
+                inspecting=true;
+            }
+            case 1096 -> frame="ghost-before";
+            case 1100 -> {
+                var other=guest.player();
+                fill(other);
+                chain(other,RECALL,null);
+                move(other,0,3.4,180,0);
+                // Separate the substitute from the player silhouette for the observer.
+                shade(other,Shade.BODY).teleportTo(7.5,-60,4.5);
+                ok(energy(other)>0,"remote wearer entered ghost form");
+            }
+            case 1116 -> frame="ghost-woven";
+            case 1122 -> move(p,-3,3.4,-90,9);
+            case 1134 -> frame="ghost-side";
+            case 1138 -> {
+                var other=guest.player();
+                move(p,0,0,0,9);
+                for (var item:List.of(Items.DIAMOND_HELMET,Items.DIAMOND_CHESTPLATE,Items.DIAMOND_LEGGINGS,Items.DIAMOND_BOOTS)) {
+                    var armor=(net.minecraft.world.item.ArmorItem)item;
+                    other.setItemSlot(armor.getEquipmentSlot(),item.getDefaultInstance());
+                }
+            }
+            case 1152 -> frame="ghost-diamond";
+            case 1156 -> {
+                chain(guest.player(),RECALL,null);
+                move(guest.player(),0,3.4,180,0);
+            }
+            case 1170 -> frame="ghost-after";
+            case 1176 -> {
+                p.server.getPlayerList().remove(guest.player());
+                guest.embedded().finishAndReleaseAll();
+                guest=null;
+                inspecting=false;
                 done=true;
             }
         }
